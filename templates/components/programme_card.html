@@ -1,0 +1,43 @@
+
+<a href="{% url 'core:programme_detail' programme.pk %}"
+   class="programme-card-link">
+
+    <article class="programme-card">
+
+        <div class="programme-card-image">
+            {% if programme.image %}
+                <img
+                    src="{{ programme.image.url }}"
+                    alt="{{ programme.name }}"
+                    loading="lazy"
+                >
+            {% else %}
+                <div class="programme-image-placeholder">
+                    <span>Football Development</span>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="programme-card-content">
+
+            {% if programme.age_group %}
+                <span class="programme-age">
+                    {{ programme.age_group.name }}
+                </span>
+            {% else %}
+                <span class="programme-age">All Age Groups</span>
+            {% endif %}
+
+            <h3>{{ programme.name }}</h3>
+
+            <p>{{ programme.short_description }}</p>
+
+            <span class="programme-card-more">
+                Explore Programme →
+            </span>
+
+        </div>
+
+    </article>
+
+</a>

@@ -1,0 +1,84 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <h1>{{ team.name }}</h1>
+        <p>
+            {{ team.age_group.name }} |
+            {{ team.season.name }}
+        </p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+
+        <div class="section-heading">
+            <h2>Team Overview</h2>
+            <p>Your role: {{ coach_assignment.get_role_display }}</p>
+            <p>Total Players: {{ total_players }}</p>
+        </div>
+
+        <div class="section-heading">
+            <h2>Team Roster</h2>
+        </div>
+
+        <div class="team-grid">
+
+            {% for assignment in players %}
+
+                {% with player=assignment.registration.player %}
+
+                    <div class="team-card">
+
+                        <div class="team-card-content">
+
+                            {% if assignment.registration.photo_consent and player.photo %}
+                                <img
+                                    src="{{ player.photo.url }}"
+                                    alt="{{ player.first_name }}"
+                                    class="squad-player-image"
+                                >
+                            {% endif %}
+
+                            <h3>
+                                {{ player.first_name }}
+                                {{ player.last_name }}
+                            </h3>
+
+                            <p>
+                                {{ assignment.registration.age_group.name }}
+                            </p>
+
+                            <p>
+                                Registration:
+                                {{ assignment.registration.get_status_display }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                {% endwith %}
+
+            {% empty %}
+
+                <p>There are currently no approved players assigned to this team.</p>
+
+            {% endfor %}
+
+        </div>
+
+        <p>
+            <a href="{% url 'coach_portal:my_teams' %}">
+                Back to My Teams
+            </a>
+        </p>
+
+    </div>
+</section>
+
+{% endblock %}

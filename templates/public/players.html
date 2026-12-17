@@ -1,0 +1,108 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Our Players | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <span class="section-label">OUR TALENT</span>
+        <h1>Meet Our Players</h1>
+        <p>
+            Discover the young football talents representing
+            our academy across different age groups.
+        </p>
+    </div>
+</section>
+
+<section class="players-section">
+    <div class="container">
+
+        <div class="section-heading">
+            <div>
+                <span class="section-label">PLAYER DEVELOPMENT</span>
+                <h2>Our Academy Players</h2>
+            </div>
+        </div>
+
+        <form method="GET" class="player-search-form">
+            <input
+                type="text"
+                name="q"
+                placeholder="Search players, teams or age groups..."
+                value="{{ search_query }}"
+            >
+
+            <button type="submit">Search</button>
+
+            {% if search_query %}
+                <a href="{% url 'players:directory' %}">
+                    Clear
+                </a>
+            {% endif %}
+        </form>
+
+        <div class="players-grid">
+
+            {% for assignment in assignments %}
+            <a href="{% url 'players:detail' assignment.registration.player.id %}"
+                class="player-card-link">
+
+                 <article class="player-card">
+
+                    <div class="player-card-image">
+
+                        {% if assignment.registration.photo_consent and assignment.registration.player.photo %}
+                            <img
+                                src="{{ assignment.registration.player.photo.url }}"
+                                alt="{{ assignment.registration.player.first_name }}"
+                            >
+                        {% else %}
+                            <div class="player-placeholder">
+                                {{ assignment.registration.player.first_name|first }}
+                            </div>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="player-card-content">
+
+                        <span class="player-age">
+                            {{ assignment.registration.age_group.name }}
+                        </span>
+
+                        <h3>
+                            {{ assignment.registration.player.first_name }}
+                            {{ assignment.registration.player.last_name }}
+                        </h3>
+
+                        <p class="player-team">
+                            {{ assignment.team.name }}
+                        </p>
+
+                    </div>
+
+                </article>
+            </a>
+
+            {% empty %}
+
+                <div class="empty-players">
+                    <h3>No players found</h3>
+                    <p>
+                        There are currently no publicly listed players
+                        matching your search.
+                    </p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,45 @@
+
+{% extends "base.html" %}
+
+{% block title %}Guardian Sign Up | {{ site_settings.academy_name }}{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>Create Guardian Account</h1>
+        <p>Create an account to register and manage your children's applications.</p>
+    </div>
+</section>
+
+<section class="container" style="max-width: 650px; padding: 40px 0;">
+    <form method="post">
+        {% csrf_token %}
+
+        {% for field in form %}
+            <div class="form-group" style="margin-bottom: 18px;">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+
+                {% for error in field.errors %}
+                    <p class="form-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+
+        {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+                <p class="form-error">{{ error }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">
+            Create Account
+        </button>
+    </form>
+
+    <p style="margin-top: 20px;">
+        Already have an account?
+        <a href="{% url 'accounts:login' %}">Log in</a>
+    </p>
+</section>
+{% endblock %}

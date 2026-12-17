@@ -1,0 +1,118 @@
+
+{% extends "base.html" %}
+
+{% block title %}Guardian Dashboard{% endblock %}
+
+{% block content %}
+<section class="account-section">
+    <div class="container">
+
+        <div class="account-card" style="max-width: 100%;">
+
+            <h1>Welcome, {{ guardian.first_name }}!</h1>
+
+            <p>
+                Manage your children's profiles and track
+                their academy registration applications.
+            </p>
+
+            <hr>
+
+            <h2>Guardian Profile</h2>
+
+            <p><strong>Name:</strong>
+                {{ guardian.first_name }} {{ guardian.last_name }}
+            </p>
+
+            <p><strong>Email:</strong> {{ guardian.email }}</p>
+
+            <p><strong>Phone:</strong> {{ guardian.phone_number }}</p>
+
+            <p><strong>Address:</strong>
+                {{ guardian.address|default:"Not provided" }}
+            </p>
+
+            <hr>
+
+            <h2>My Children ({{ children_count }})</h2>
+
+            <a href="{% url 'accounts:register_child' %}"
+                class="account-button">
+                Register a Child
+            </a>
+
+            {% if relationships %}
+                {% for relationship in relationships %}
+                    <div style="padding: 15px; border-bottom: 1px solid #ddd;">
+
+                        <h3>
+                            {{ relationship.player.first_name }}
+                            {{ relationship.player.last_name }}
+                        </h3>
+
+                        <p>
+                            <strong>Relationship:</strong>
+                            {{ relationship.get_relationship_display }}
+                        </p>
+
+                        <p>
+                            <strong>Date of Birth:</strong>
+                            {{ relationship.player.date_of_birth }}
+                        </p>
+
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>You have not registered any children yet.</p>
+            {% endif %}
+
+            <hr>
+
+            <h2>Registration Applications</h2>
+
+            {% if registrations %}
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th>Child</th>
+                                <th>Season</th>
+                                <th>Age Group</th>
+                                <th>Status</th>
+                                <th>Date Submitted</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for registration in registrations %}
+                                <tr>
+                                    <td>
+                                        {{ registration.player.first_name }}
+                                        {{ registration.player.last_name }}
+                                    </td>
+
+                                    <td>{{ registration.season.name }}</td>
+
+                                    <td>{{ registration.age_group.name }}</td>
+
+                                    <td>
+                                        {{ registration.get_status_display }}
+                                    </td>
+
+                                    <td>
+                                        {{ registration.registration_date }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>No registration applications found.</p>
+            {% endif %}
+
+        </div>
+
+    </div>
+</section>
+{% endblock %}

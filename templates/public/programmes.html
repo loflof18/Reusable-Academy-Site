@@ -1,0 +1,47 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Programmes | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <span class="section-label">DEVELOP YOUR POTENTIAL</span>
+        <h1>Our Programmes</h1>
+        <p>
+            Explore our football development opportunities
+            and find the right programme for you.
+        </p>
+    </div>
+</section>
+
+<section class="programmes-page-section">
+    <div class="container">
+
+        <div class="section-heading programmes-page-heading">
+            <div>
+                <span class="section-label">TRAIN. DEVELOP. EXCEL.</span>
+                <h2>Find Your Programme</h2>
+            </div>
+        </div>
+
+        <div class="programmes-grid">
+
+            {% for programme in programmes %}
+                {% include "components/programme_card.html" %}
+            {% empty %}
+                <p>
+                    Our programmes are currently being updated.
+                    Please check again soon.
+                </p>
+            {% endfor %}
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

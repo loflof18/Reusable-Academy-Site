@@ -1,0 +1,76 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {{ assignment.registration.player.first_name }}
+    {{ assignment.registration.player.last_name }}
+    | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <span class="section-label">OUR PLAYERS</span>
+        <h1>Player Profile</h1>
+        <p>Meet one of the talents developing at our academy.</p>
+    </div>
+</section>
+
+<section class="player-profile-section">
+    <div class="container">
+
+        <a href="{% url 'players:directory' %}" class="back-link">
+            &larr; Back to Players
+        </a>
+
+        <div class="player-profile-card">
+
+            <div class="player-profile-image">
+                {% if assignment.registration.photo_consent and assignment.registration.player.photo %}
+                    <img
+                        src="{{ assignment.registration.player.photo.url }}"
+                        alt="{{ assignment.registration.player.first_name }}"
+                    >
+                {% else %}
+                    <div class="player-placeholder">
+                        {{ assignment.registration.player.first_name|first }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="player-profile-content">
+
+                <span class="player-age">
+                    {{ assignment.registration.age_group.name }}
+                </span>
+
+                <h2>
+                    {{ assignment.registration.player.first_name }}
+                    {{ assignment.registration.player.last_name }}
+                </h2>
+
+                <div class="player-profile-details">
+                    <div>
+                        <span>Current Team</span>
+                        <strong>{{ assignment.team.name }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Age Group</span>
+                        <strong>{{ assignment.registration.age_group.name }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Academy Season</span>
+                        <strong>{{ assignment.registration.season.name }}</strong>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

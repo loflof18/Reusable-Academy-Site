@@ -1,0 +1,21 @@
+
+{% extends "base.html" %}
+
+{% block title %}Account Verification{% endblock %}
+
+{% block content %}
+<section class="account-section">
+    <div class="account-card">
+        <h1>Email Verification</h1>
+
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% empty %}
+            <p>Your guardian account is active.</p>
+        {% endfor %}
+
+        <p>You can now proceed to log in.</p>
+        <a href="{% url 'accounts:login' %}" class="account-button">Login</a>
+    </div>
+</section>
+{% endblock %}

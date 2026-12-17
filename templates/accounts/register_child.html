@@ -1,0 +1,78 @@
+
+{% extends "base.html" %}
+
+{% block title %}Register a Child{% endblock %}
+
+{% block content %}
+<section class="account-section">
+    <div class="container">
+
+        <div class="account-card" style="max-width: 850px;">
+
+            <h1>Register Your Child</h1>
+
+            <p>Registration for {{ season.name }}</p>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="form-errors">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <h2>Child Information</h2>
+
+                {% for field in form %}
+                    {% if field.name == "age_group" %}
+                        <h2>Academy Placement</h2>
+                    {% elif field.name == "relationship" %}
+                        <h2>Guardian Information</h2>
+                    {% elif field.name == "guardian_consent" %}
+                        <h2>Consent and Permissions</h2>
+                    {% elif field.name == "medical_conditions" %}
+                        <h2>Medical Information</h2>
+                    {% elif field.name == "emergency_contact_name" %}
+                        <h2>Emergency Contact</h2>
+                    {% endif %}
+
+                    <div class="form-group" style="margin-bottom: 18px;">
+
+                        {% if field.field.widget.input_type == "checkbox" %}
+                            <label>
+                                {{ field }}
+                                {{ field.label }}
+                            </label>
+                        {% else %}
+                            <label for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <p style="color: red;">{{ error }}</p>
+                        {% endfor %}
+
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="account-button">
+                    Submit Registration
+                </button>
+
+            </form>
+
+            <p>
+                <a href="{% url 'accounts:dashboard' %}">
+                    Back to Dashboard
+                </a>
+            </p>
+
+        </div>
+
+    </div>
+</section>
+{% endblock %}

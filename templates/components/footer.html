@@ -1,0 +1,30 @@
+
+<footer style="background: var(--primary-color); color: white; padding: 30px 0; margin-top: 50px;">
+
+    <div class="container">
+
+        <h3>
+            {{ site_settings.academy_name|default:"Football Academy" }}
+        </h3>
+
+        {% if site_settings.tagline %}
+            <p>{{ site_settings.tagline }}</p>
+        {% endif %}
+
+        {% if site_settings.contact_email %}
+            <p>Email: {{ site_settings.contact_email }}</p>
+        {% endif %}
+
+        {% if site_settings.contact_phone %}
+            <p>Phone: {{ site_settings.contact_phone }}</p>
+        {% endif %}
+
+        <p>
+            &copy; {% now "Y" %}
+            {{ site_settings.academy_name|default:"Football Academy" }}.
+            All rights reserved.
+        </p>
+
+    </div>
+
+</footer>

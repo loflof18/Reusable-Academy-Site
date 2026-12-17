@@ -1,0 +1,14 @@
+
+{% extends "base.html" %}
+
+{% block title %}Verification Failed{% endblock %}
+
+{% block content %}
+<section class="account-section">
+    <div class="account-card">
+        <h1>Verification Unsuccessful</h1>
+        <p>{{ reason }}</p>
+        <p>Please contact the academy if you need assistance activating your account.</p>
+    </div>
+</section>
+{% endblock %}

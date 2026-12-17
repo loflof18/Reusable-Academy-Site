@@ -1,0 +1,97 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Our Teams | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <span class="section-label">OUR SQUADS</span>
+        <h1>Our Teams</h1>
+        <p>
+            Meet our teams and discover the different
+            age groups developing their football talent.
+        </p>
+
+        {% if current_season %}
+            <p>Season: {{ current_season.name }}</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="teams-section">
+    <div class="container">
+
+        <div class="section-heading">
+            <div>
+                <span class="section-label">TEAM DEVELOPMENT</span>
+                <h2>Explore Our Teams</h2>
+            </div>
+        </div>
+
+        <div class="teams-grid">
+
+            {% for team in teams %}
+
+                <article class="team-card">
+
+                    <div class="team-card-cover">
+
+                        {% if team.cover_image %}
+                            <img src="{{ team.cover_image.url }}"
+                                alt="{{ team.name }}">
+                        {% else %}
+                            <div class="team-cover-placeholder">
+                                {{ team.age_group.name }}
+                            </div>
+                        {% endif %}
+
+                        {% if team.logo %}
+                            <img src="{{ team.logo.url }}"
+                                alt="{{ team.name }} logo"
+                                class="team-card-logo">
+                        {% endif %}
+
+                    </div>
+
+                    <div class="team-card-content">
+
+                        <span class="team-age">
+                            {{ team.age_group.name }}
+                        </span>
+
+                        <h3>{{ team.name }}</h3>
+
+                        <p>
+                            {{ team.description|default:"Developing young football talent through structured training and teamwork."|truncatewords:20 }}
+                        </p>
+
+                        <span class="team-season">
+                            {{ team.season.name }}
+                        </span>
+
+                        <a href="{% url 'core:team_detail' team.pk %}"
+                           class="team-card-link">
+                            View Team →
+                        </a>
+
+                    </div>
+
+                </article>
+
+            {% empty %}
+
+                <p>No teams are currently available.</p>
+
+            {% endfor %}
+
+        </div>
+
+
+    </div>
+</section>
+
+{% endblock %}

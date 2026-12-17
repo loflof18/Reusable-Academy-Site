@@ -1,0 +1,17 @@
+
+{% extends "base.html" %}
+
+{% block title %}Verification Link Invalid{% endblock %}
+
+{% block content %}
+<section class="container" style="max-width: 650px; padding: 60px 0;">
+    <h1>Verification Link Invalid or Expired</h1>
+    <p>
+        This verification link is invalid, expired, or has already been used.
+    </p>
+    <p>
+        If you have already activated your account, you can log in.
+    </p>
+    <a href="{% url 'accounts:login' %}">Go to Login</a>
+</section>
+{% endblock %}

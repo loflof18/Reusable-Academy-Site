@@ -1,0 +1,59 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    About Us | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <span class="section-label">GET TO KNOW US</span>
+        <h1>About Our Academy</h1>
+        <p>{{ site_settings.academy_name }}</p>
+    </div>
+</section>
+
+<section class="about-page-section container">
+
+    {% if profile %}
+
+        <h2>{{ profile.heading }}</h2>
+
+        <div class="about-full-text">
+            {{ profile.about_text|default:profile.introduction|linebreaks }}
+        </div>
+
+        <div class="academy-values-grid">
+
+            {% if profile.mission %}
+                <div class="academy-value-card">
+                    <h3>Our Mission</h3>
+                    <p>{{ profile.mission|linebreaks }}</p>
+                </div>
+            {% endif %}
+
+            {% if profile.vision %}
+                <div class="academy-value-card">
+                    <h3>Our Vision</h3>
+                    <p>{{ profile.vision|linebreaks }}</p>
+                </div>
+            {% endif %}
+
+            {% if profile.philosophy %}
+                <div class="academy-value-card">
+                    <h3>Our Philosophy</h3>
+                    <p>{{ profile.philosophy|linebreaks }}</p>
+                </div>
+            {% endif %}
+
+        </div>
+
+    {% else %}
+        <p>Academy information will be available soon.</p>
+    {% endif %}
+
+</section>
+
+{% endblock %}

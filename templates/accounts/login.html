@@ -1,0 +1,48 @@
+
+{% extends "base.html" %}
+
+{% block title %}Guardian Login{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>Guardian Login</h1>
+        <p>Access your guardian account.</p>
+    </div>
+</section>
+
+<section class="container" style="max-width: 500px; padding: 40px 0;">
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+                <p class="form-error">{{ error }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <div class="form-group" style="margin-bottom: 18px;">
+            <label for="{{ form.username.id_for_label }}">Email address</label>
+            {{ form.username }}
+        </div>
+
+        <div class="form-group" style="margin-bottom: 18px;">
+            <label for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+        </div>
+
+        {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">
+            Log In
+        </button>
+    </form>
+
+    <p style="margin-top: 20px;">
+        Don't have an account?
+        <a href="{% url 'accounts:signup' %}">Create one</a>
+    </p>
+</section>
+{% endblock %}

@@ -1,0 +1,167 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {{ team.name }} | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="team-detail-hero">
+
+    {% if team.cover_image %}
+        <img src="{{ team.cover_image.url }}"
+             alt="{{ team.name }}"
+             class="team-detail-cover">
+    {% endif %}
+
+    <div class="team-detail-overlay">
+        <div class="container">
+
+            {% if team.logo %}
+                <img src="{{ team.logo.url }}"
+                     alt="{{ team.name }} logo"
+                     class="team-detail-logo">
+            {% endif %}
+
+            <span class="section-label">OUR SQUADS</span>
+
+            <h1>{{ team.name }}</h1>
+
+            <p>
+                {{ team.age_group.name }} |
+                {{ team.season.name }}
+            </p>
+
+        </div>
+    </div>
+
+</section>
+
+<section class="team-detail-section">
+    <div class="container">
+
+        <div class="team-detail-layout">
+
+            <main class="team-detail-main">
+
+                <span class="section-label">
+                    TEAM PROFILE
+                </span>
+
+                <h2>About Our Team</h2>
+
+                {% if team.description %}
+                    {{ team.description|linebreaks }}
+                {% else %}
+                    <p>
+                        More information about this team
+                        will be available soon.
+                    </p>
+                {% endif %}
+
+                <h2>Our Squad</h2>
+
+                    {% if players %}
+                        <div class="team-squad-grid">
+
+                            {% for assignment in players %}
+
+                                <article class="squad-player-card">
+
+                                    <div class="squad-player-image">
+
+                                        {% if assignment.registration.photo_consent and assignment.registration.player.photo %}
+                                            <img
+                                                src="{{ assignment.registration.player.photo.url }}"
+                                                alt="{{ assignment.registration.player.first_name }}"
+                                            >
+                                        {% else %}
+                                            <div class="player-placeholder">
+                                                {{ assignment.registration.player.first_name|first }}
+                                            </div>
+                                        {% endif %}
+
+                                    </div>
+
+                                    <div class="squad-player-content">
+
+                                        <span class="player-age">
+                                            {{ assignment.registration.age_group.name }}
+                                        </span>
+
+                                        <h3>
+                                            {{ assignment.registration.player.first_name }}
+                                            {{ assignment.registration.player.last_name }}
+                                        </h3>
+
+                                        <a href="{% url 'players:detail' assignment.registration.player.id %}"
+                                        class="team-card-link">
+                                            View Player Profile &rarr;
+                                        </a>
+
+                                    </div>
+
+                                </article>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="empty-players">
+                            <h3>Squad Coming Soon</h3>
+                            <p>
+                                There are currently no publicly listed players
+                                in this team's squad.
+                            </p>
+                        </div>
+
+                    {% endif %}
+
+                                
+            
+            </main>
+
+            <aside class="team-detail-sidebar">
+
+                <h3>Team Information</h3>
+
+                <div class="team-info-item">
+                    <strong>Team Name</strong>
+                    <span>{{ team.name }}</span>
+                </div>
+
+                <div class="team-info-item">
+                    <strong>Age Group</strong>
+                    <span>{{ team.age_group.name }}</span>
+                </div>
+
+                <div class="team-info-item">
+                    <strong>Season</strong>
+                    <span>{{ team.season.name }}</span>
+                </div>
+
+                <div class="team-info-item">
+                    <strong>Season Dates</strong>
+                    <span>
+                        {{ team.season.start_date|date:"d M Y" }}
+                        -
+                        {{ team.season.end_date|date:"d M Y" }}
+                    </span>
+                </div>
+
+                <a href="{% url 'core:teams' %}"
+                   class="btn btn-primary team-back-btn">
+                    Back to Teams
+                </a>
+
+            </aside>
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

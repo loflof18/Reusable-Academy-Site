@@ -1,0 +1,95 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {{ programme.name }} | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <span class="section-label">OUR PROGRAMMES</span>
+        <h1>{{ programme.name }}</h1>
+
+        {% if programme.age_group %}
+            <p>{{ programme.age_group.name }} Programme</p>
+        {% else %}
+            <p>Football Development Programme</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="programme-detail-section container">
+
+    <div class="programme-detail-layout">
+
+        <div class="programme-detail-main">
+
+            {% if programme.image %}
+                <img
+                    src="{{ programme.image.url }}"
+                    alt="{{ programme.name }}"
+                    class="programme-detail-image"
+                >
+            {% endif %}
+
+            <h2>About This Programme</h2>
+
+            <div class="programme-detail-text">
+                {{ programme.description|default:programme.short_description|linebreaks }}
+            </div>
+
+            {% if programme.objectives %}
+                <h2>Programme Objectives</h2>
+                {{ programme.objectives|linebreaks }}
+            {% endif %}
+
+            {% if programme.skills_developed %}
+                <h2>Skills Developed</h2>
+                {{ programme.skills_developed|linebreaks }}
+            {% endif %}
+
+            {% if programme.training_approach %}
+                <h2>Our Training Approach</h2>
+                {{ programme.training_approach|linebreaks }}
+            {% endif %}
+
+            {% if programme.eligibility %}
+                <h2>Eligibility Requirements</h2>
+                {{ programme.eligibility|linebreaks }}
+            {% endif %}
+
+        </div>
+
+        <aside class="programme-detail-sidebar">
+
+            <h3>Programme Information</h3>
+
+            <div class="programme-info-item">
+                <strong>Programme</strong>
+                <span>{{ programme.name }}</span>
+            </div>
+
+            <div class="programme-info-item">
+                <strong>Age Group</strong>
+                <span>
+                    {% if programme.age_group %}
+                        {{ programme.age_group.name }}
+                    {% else %}
+                        Open
+                    {% endif %}
+                </span>
+            </div>
+
+            <a href="#" class="btn btn-primary programme-register-btn">
+                Register Interest
+            </a>
+
+        </aside>
+
+    </div>
+
+</section>
+
+{% endblock %}

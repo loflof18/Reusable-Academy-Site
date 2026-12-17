@@ -1,0 +1,145 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    Home | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="hero-section">
+    <div class="hero-overlay">
+        <div class="container hero-content">
+
+            <span class="hero-label">WELCOME TO {{ site_settings.academy_name|upper }}</span>
+
+            <h1>
+                Building Skills.<br>
+                Developing Champions.
+            </h1>
+
+            <p>
+                {{ site_settings.tagline|default:"We develop talented, disciplined and confident football players through professional training and mentorship." }}
+            </p>
+
+            <div class="hero-buttons">
+                <a href="#" class="btn btn-primary">Join Our Academy</a>
+                <a href="#" class="btn btn-outline">Explore Programmes</a>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- Academy Statistics -->
+<section class="statistics-section">
+    <div class="container statistics-grid">
+
+        {% for statistic in statistics %}
+            <div class="statistic-item">
+                <h2>{{ statistic.value }}</h2>
+                <p>{{ statistic.label }}</p>
+            </div>
+        {% empty %}
+            <p>Academy statistics will be updated soon.</p>
+        {% endfor %}
+
+    </div>
+</section>
+
+
+<!-- About Academy Preview -->
+<section class="about-preview-section">
+    <div class="container about-preview-grid">
+
+        <div class="about-preview-image">
+            {% if profile and profile.featured_image %}
+                <img
+                    src="{{ profile.featured_image.url }}"
+                    alt="{{ profile.heading }}"
+                >
+            {% else %}
+                <div class="about-image-placeholder">
+                    <span>Our Academy</span>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="about-preview-content">
+
+            <span class="section-label">ABOUT OUR ACADEMY</span>
+
+            <h2>
+                {% if profile %}
+                    {{ profile.heading }}
+                {% else %}
+                    Developing More Than Footballers
+                {% endif %}
+            </h2>
+
+            <p>
+                {% if profile %}
+                    {{ profile.introduction }}
+                {% else %}
+                    We are committed to developing talented,
+                    disciplined and confident football players.
+                {% endif %}
+            </p>
+
+            <a href="{% url 'core:about' %}" class="btn btn-primary">
+                Discover Our Story
+            </a>
+
+        </div>
+
+    </div>
+</section>
+
+
+<!-- Featured Programmes -->
+<section class="programmes-preview-section">
+
+    <div class="container">
+
+        <div class="section-heading">
+            <div>
+                <span class="section-label">WHAT WE OFFER</span>
+                <h2>Our Football Programmes</h2>
+                <p>
+                    Structured development opportunities
+                    designed for different stages of a player's journey.
+                </p>
+            </div>
+
+            <a href="{% url 'core:programmes' %}" class="btn btn-primary">
+                View All Programmes
+            </a>
+        </div>
+
+        <div class="programmes-grid">
+
+            {% for programme in featured_programmes %}
+                {% include "components/programme_card.html" %}
+            {% empty %}
+                <p>Our programmes will be announced soon.</p>
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<section class="intro-section container">
+    <span class="section-label">WHO WE ARE</span>
+    <h2>Developing Tomorrow's Football Stars</h2>
+    <p>
+        We provide structured football training designed to develop
+        talented, disciplined and confident players both on and off the pitch.
+    </p>
+</section>
+
+{% endblock %}

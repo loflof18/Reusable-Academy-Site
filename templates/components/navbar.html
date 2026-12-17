@@ -1,0 +1,53 @@
+
+<header class="site-header">
+    <div class="container navbar">
+
+        <a href="/" class="brand">
+            {% if site_settings.logo %}
+                <img
+                    src="{{ site_settings.logo.url }}"
+                    alt="{{ site_settings.academy_name }}"
+                     style="height: 55px; max-height: 55px; max-width: 180px; width: auto; object-fit: contain;"
+                >
+            {% else %}
+                {{ site_settings.academy_name|default:"Football Academy" }}
+            {% endif %}
+        </a>
+
+        <button
+            class="menu-toggle"
+            id="menu-toggle"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+            aria-controls="main-navigation"
+        >
+            ☰
+        </button>
+
+        <nav class="main-navigation" id="main-navigation">
+            <a href="/">Home</a>
+            <a href="{% url 'core:about' %}">About</a>
+            <a href="{% url 'core:programmes' %}">Programmes</a>
+            <a href="{% url 'core:teams' %}">Teams</a>
+            <a href="#">Contact</a>
+
+            {% if not user.is_authenticated %}
+                <a href="{% url 'accounts:signup' %}">Guardian Signup</a>
+            {% endif %}
+        </nav>
+
+    </div>
+</header>
+
+<script>
+    const menuToggle = document.getElementById("menu-toggle");
+    const mainNavigation = document.getElementById("main-navigation");
+
+    menuToggle.addEventListener("click", function () {
+        const isExpanded = menuToggle.getAttribute("aria-expanded") === "true";
+
+        menuToggle.setAttribute("aria-expanded", !isExpanded);
+        mainNavigation.classList.toggle("active");
+    });
+</script>
