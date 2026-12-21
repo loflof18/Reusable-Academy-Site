@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 from apps.players.models import TeamAssignment
+from apps.coaches.models import CoachProfile
 from .models import (
     AcademyStatistic,
     AcademyProfile,Programme,
@@ -115,4 +116,20 @@ def team_detail(request, pk):
         request,
         "public/team_detail.html",
         context,
+    )
+def coaching_staff(request):
+    coaches = CoachProfile.objects.filter(
+        is_active=True,
+        user__is_active=True,
+    ).select_related(
+        "user",
+    ).order_by(
+        "user__first_name",
+        "user__last_name",
+    )
+
+    return render(
+        request,
+        "public/coaching_staff.html",
+        {"coaches": coaches},
     )

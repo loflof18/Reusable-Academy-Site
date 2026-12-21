@@ -130,6 +130,15 @@ class AcademyProfile(models.Model):
         blank=True,
         help_text="Full academy description for the About page."
     )
+    history = models.TextField(
+    blank=True,
+    help_text="The history and background of the academy.",
+    )
+
+    facilities = models.TextField(
+        blank=True,
+        help_text="Describe the academy's facilities and training environment.",
+    )
 
     mission = models.TextField(blank=True)
 
@@ -207,6 +216,25 @@ class Programme(models.Model):
     )
 
     short_description = models.CharField(max_length=300)
+
+    fee_amount = models.DecimalField(
+    max_digits=10,
+    decimal_places=2,
+    null=True,
+    blank=True,
+    help_text="Leave blank if the programme fee is not yet set.",
+    )
+
+    fee_currency = models.CharField(
+        max_length=3,
+        default="KES",
+        help_text="Three-letter currency code, e.g. KES, USD, GBP.",
+    )
+
+    training_schedule = models.TextField(
+        blank=True,
+        help_text="Training days, times and session arrangements.",
+    )
 
     description = models.TextField(blank=True)
 

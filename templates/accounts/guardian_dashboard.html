@@ -111,6 +111,88 @@
                 <p>No registration applications found.</p>
             {% endif %}
 
+            <hr>
+
+            <h2>My Invoices and Payments</h2>
+
+            {% if invoices %}
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th>Invoice</th>
+                                <th>Child</th>
+                                <th>Amount</th>
+                                <th>Paid</th>
+                                <th>Balance</th>
+                                <th>Status</th>
+                                <th>Due Date</th>
+                                <th>Document</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for invoice in invoices %}
+                                <tr>
+                                    <td>{{ invoice.invoice_number }}</td>
+                                    <td>
+                                        {{ invoice.registration.player.first_name }}
+                                        {{ invoice.registration.player.last_name }}
+                                    </td>
+                                    <td>KSh {{ invoice.amount|floatformat:2 }}</td>
+                                    <td>KSh {{ invoice.amount_paid|floatformat:2 }}</td>
+                                    <td>KSh {{ invoice.balance|floatformat:2 }}</td>
+                                    <td>{{ invoice.get_status_display }}</td>
+                                    <td>{{ invoice.due_date }}</td>
+                                    <td>
+                                        <a href="{% url 'finance:invoice_pdf' invoice.id %}">
+                                            Download Invoice
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>You do not have any invoices yet.</p>
+            {% endif %}
+
+            <hr>
+
+            <h2>My Payment Receipts</h2>
+
+            {% if receipts %}
+                {% for receipt in receipts %}
+                    <div style="padding: 12px; border-bottom: 1px solid #ddd;">
+                        <p>
+                            <strong>Receipt:</strong> {{ receipt.receipt_number }}
+                        </p>
+
+                        <p>
+                            <strong>Invoice:</strong>
+                            {{ receipt.payment.invoice.invoice_number }}
+                        </p>
+
+                        <p>
+                            <strong>Amount:</strong>
+                            KSh {{ receipt.payment.amount|floatformat:2 }}
+                        </p>
+
+                        <p>
+                            <strong>Payment Date:</strong>
+                            {{ receipt.payment.payment_date }}
+                        </p>
+
+                        <a href="{% url 'finance:receipt_pdf' receipt.id %}">
+                            Download Receipt
+                        </a>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>No payment receipts have been issued yet.</p>
+            {% endif %}
+
         </div>
 
     </div>

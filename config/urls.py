@@ -26,7 +26,8 @@ urlpatterns = [
     path('accounts/', include('apps.accounts.urls')),
     path('players/', include('apps.players.urls', namespace='players')),
     path("coach/", include("apps.coach_portal.urls")),
-
+    path("finance/", include("apps.finance.urls")),
+    path("reports/", include("apps.reports.urls")),
 ]
 
 if settings.DEBUG:

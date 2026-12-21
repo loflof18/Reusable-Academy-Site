@@ -1,0 +1,78 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Coaching Staff | {{ site_settings.academy_name }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <span class="section-label">MEET OUR TEAM</span>
+        <h1>Our Coaching Staff</h1>
+        <p>Meet the people supporting our players' development.</p>
+    </div>
+</section>
+
+<section class="coaching-staff-section container">
+
+    <div class="coaching-staff-grid">
+
+        {% for coach in coaches %}
+
+            <article class="coaching-staff-card">
+
+                {% if coach.photo %}
+                    <img
+                        src="{{ coach.photo.url }}"
+                        alt="{{ coach.user.get_full_name }}"
+                        class="coaching-staff-photo"
+                        loading="lazy"
+                    >
+                {% else %}
+                    <div class="coaching-staff-placeholder">
+                        {{ coach.user.first_name|first|upper }}
+                    </div>
+                {% endif %}
+
+                <div class="coaching-staff-content">
+
+                    <h2>{{ coach.user.get_full_name }}</h2>
+
+                    {% if coach.specialization %}
+                        <p class="coach-specialization">
+                            {{ coach.specialization }}
+                        </p>
+                    {% endif %}
+
+                    {% if coach.experience_years %}
+                        <p>
+                            {{ coach.experience_years }} years of experience
+                        </p>
+                    {% endif %}
+
+                    {% if coach.qualifications %}
+                        <h3>Qualifications</h3>
+                        {{ coach.qualifications|linebreaks }}
+                    {% endif %}
+
+                    {% if coach.biography %}
+                        <p>{{ coach.biography|linebreaks }}</p>
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <p>Our coaching staff information will be available soon.</p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

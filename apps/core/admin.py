@@ -102,7 +102,11 @@ class AcademyProfileAdmin(admin.ModelAdmin):
             ),
         }),
         ("About the Academy", {
-            "fields": ("about_text",),
+            "fields": (""
+                "about_text",
+                "history",
+                "facilities",
+                ),
         }),
         ("Academy Identity", {
             "fields": (
@@ -164,6 +168,40 @@ class ProgrammeAdmin(admin.ModelAdmin):
     search_fields = (
         "name",
         "short_description",
+    )
+
+    fieldsets = (
+    ("Programme Information", {
+        "fields": (
+            "name",
+            "age_group",
+            "short_description",
+            "description",
+            "image",
+        ),
+    }),
+    ("Fees and Schedule", {
+        "fields": (
+            "fee_amount",
+            "fee_currency",
+            "training_schedule",
+        ),
+    }),
+    ("Development Details", {
+        "fields": (
+            "objectives",
+            "skills_developed",
+            "training_approach",
+            "eligibility",
+        ),
+    }),
+    ("Display Settings", {
+        "fields": (
+            "is_featured",
+            "is_active",
+            "display_order",
+        ),
+    }),
     )
 
     ordering = ("display_order", "name")

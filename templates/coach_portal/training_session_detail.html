@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <h1>{{ session.title }}</h1>
+        <p>{{ team.name }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+
+        <div class="team-card">
+            <div class="team-card-content">
+
+                <p><strong>Date:</strong> {{ session.session_date }}</p>
+                <p><strong>Start:</strong> {{ session.start_time }}</p>
+                <p><strong>End:</strong> {{ session.end_time }}</p>
+                <p><strong>Venue:</strong> {{ session.venue|default:"Not specified" }}</p>
+                <p><strong>Coach:</strong> {{ session.coach.user.get_full_name }}</p>
+                <p><strong>Status:</strong> {{ session.get_status_display }}</p>
+
+                <h3>Objectives</h3>
+                <p>{{ session.objectives|default:"No objectives provided."|linebreaks }}</p>
+
+                <h3>Coach Notes</h3>
+                <p>{{ session.notes|default:"No notes provided."|linebreaks }}</p>
+
+                <a href="{% url 'coach_portal:training_session_update' team.id session.id %}"
+                   class="btn btn-primary">
+                    Edit Session
+                </a>
+
+                {% if session.status != "cancelled" %}
+                    <a href="{% url 'coach_portal:training_attendance' team.id session.id %}"
+                    class="btn btn-primary">
+                        Record / View Attendance
+                    </a>
+                {% endif %}
+
+                <a href="{% url 'coach_portal:training_sessions' team.id %}">
+                    Back to Training Sessions
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

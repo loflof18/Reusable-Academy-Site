@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block content %}
@@ -6,10 +5,7 @@
 <section class="page-banner">
     <div class="container">
         <h1>{{ team.name }}</h1>
-        <p>
-            {{ team.age_group.name }} |
-            {{ team.season.name }}
-        </p>
+        <p>{{ team.age_group.name }} | {{ team.season.name }}</p>
     </div>
 </section>
 
@@ -22,18 +18,42 @@
             <p>Total Players: {{ total_players }}</p>
         </div>
 
+        <p>
+            <a href="{% url 'coach_portal:training_sessions' team.id %}"
+               class="btn btn-primary">
+                Manage Training Sessions
+            </a>
+        </p>
+
+        <div class="section-heading">
+            <h2>Upcoming Training Sessions</h2>
+        </div>
+
+        <div class="team-grid">
+            {% for session in upcoming_sessions %}
+                <div class="team-card">
+                    <div class="team-card-content">
+                        <h3>{{ session.title }}</h3>
+                        <p>Date: {{ session.session_date }}</p>
+                        <p>Time: {{ session.start_time }} - {{ session.end_time }}</p>
+                        <a href="{% url 'coach_portal:training_session_detail' team.id session.id %}">
+                            View Session
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <p>No upcoming training sessions scheduled.</p>
+            {% endfor %}
+        </div>
+
         <div class="section-heading">
             <h2>Team Roster</h2>
         </div>
 
         <div class="team-grid">
-
             {% for assignment in players %}
-
                 {% with player=assignment.registration.player %}
-
                     <div class="team-card">
-
                         <div class="team-card-content">
 
                             {% if assignment.registration.photo_consent and player.photo %}
@@ -44,32 +64,22 @@
                                 >
                             {% endif %}
 
-                            <h3>
-                                {{ player.first_name }}
-                                {{ player.last_name }}
-                            </h3>
+                            <h3>{{ player.first_name }} {{ player.last_name }}</h3>
+                            <p>{{ assignment.registration.age_group.name }}</p>
+                            <p>Registration: {{ assignment.registration.get_status_display }}</p>
 
-                            <p>
-                                {{ assignment.registration.age_group.name }}
-                            </p>
-
-                            <p>
-                                Registration:
-                                {{ assignment.registration.get_status_display }}
-                            </p>
+                            <a
+                                href="{% url 'coach_portal:player_detail' team.id player.id %}"
+                                class="btn btn-primary">
+                                View Player Profile
+                            </a>
 
                         </div>
-
                     </div>
-
                 {% endwith %}
-
             {% empty %}
-
                 <p>There are currently no approved players assigned to this team.</p>
-
             {% endfor %}
-
         </div>
 
         <p>

@@ -60,6 +60,11 @@
                 {{ programme.eligibility|linebreaks }}
             {% endif %}
 
+            {% if programme.training_schedule %}
+                <h2>Training Schedule</h2>
+                {{ programme.training_schedule|linebreaks }}
+            {% endif %}
+
         </div>
 
         <aside class="programme-detail-sidebar">
@@ -82,8 +87,19 @@
                 </span>
             </div>
 
-            <a href="#" class="btn btn-primary programme-register-btn">
-                Register Interest
+            {% if programme.fee_amount != None %}
+                <div class="programme-info-item">
+                    <strong>Programme Fee</strong>
+                    <span>
+                        {{ programme.fee_currency }}
+                        {{ programme.fee_amount|floatformat:2 }}
+                    </span>
+                </div>
+            {% endif %}
+
+            <a href="{% url 'accounts:dashboard' %}"
+               class="btn btn-primary programme-register-btn">
+                Guardian Login
             </a>
 
         </aside>

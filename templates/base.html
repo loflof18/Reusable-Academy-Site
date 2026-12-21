@@ -1,35 +1,49 @@
 
 {% load static %}
 
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
-<!DOCTYPE html>
+
     {% if site_settings.favicon %}
-    <link
-        rel="icon"
-        type="image/jpeg"
-        href="{{ site_settings.favicon.url }}"
-    >
-{% endif %}
+        <link rel="icon" href="{{ site_settings.favicon.url }}">
+    {% endif %}
 
     <title>
         {% block title %}
             {{ site_settings.academy_name|default:"Football Academy" }}
         {% endblock %}
     </title>
-<style>
-    :root {
-        --primary-color: {{ site_settings.primary_color|default:"#022648" }};
-        --secondary-color: {{ site_settings.secondary_color|default:"#61c612" }};
-    }
-</style>
 
+    <style>
+        :root {
+            --primary-color: {{ site_settings.primary_color|default:"#022648" }};
+            --secondary-color: {{ site_settings.secondary_color|default:"#61c612" }};
+        }
+    </style>
 
     {% block extra_css %}{% endblock %}
 </head>
+
+<body>
+
+    {% include "components/navbar.html" %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "components/footer.html" %}
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>
+
 
 <body>
 

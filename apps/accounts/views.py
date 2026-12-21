@@ -14,6 +14,7 @@ from apps.players.models import (
     Guardian,GuardianRelationship,
     Player, PlayerRegistration
 )
+from apps.finance.models import Invoice, Payment, Payment, Receipt
 from apps.players.forms import GuardianChildRegistrationForm
 from .forms import GuardianSignupForm
 from .models import User
@@ -173,11 +174,28 @@ def guardian_dashboard(request):
         "age_group",
     ).distinct()
 
+    invoices = Invoice.objects.filter(
+        registration__player__guardian_relationships__guardian=guardian
+    ).select_related(
+        "registration__player",
+        "registration__season",
+        "registration__age_group",
+    ).distinct()
+
+    receipts = Receipt.objects.filter(
+        payment__invoice__registration__player__guardian_relationships__guardian=guardian,
+        payment__status=Payment.Status.CONFIRMED,
+    ).select_related(
+        "payment__invoice__registration__player",
+    ).distinct()
+
     context = {
         "guardian": guardian,
         "relationships": relationships,
         "registrations": registrations,
         "children_count": relationships.count(),
+        "invoices": invoices,
+        "receipts": receipts,
     }
 
     return render(
@@ -295,3 +313,30 @@ def register_child(request):
             "season": season,
         },
     )
+from django.contrib.auth.views import LoginView
+
+class RoleBasedLoginView(LoginView):
+
+    def get_success_url(self):
+        user = self.request.user
+
+        # Coaches go to the Coach Portal.
+        if user.role == "coach":
+            redirect_to = self.get_redirect_url()
+
+            # Preserve a requested destination within the Coach Portal.
+            if redirect_to and redirect_to.startswith("/coach/"):
+                return redirect_to
+
+            return reverse("coach_portal:dashboard")
+
+        # Guardians go to their dashboard.
+        if user.role == "guardian":
+            return reverse("accounts:dashboard")
+
+        # Academy administrators go to Django Admin.
+        if user.role == "academy_admin":
+            if user.is_staff or user.is_superuser:
+                return reverse("admin:index")
+
+        return reverse("core:home")

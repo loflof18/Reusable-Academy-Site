@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <h1>Training Sessions</h1>
+        <p>{{ team.name }} | {{ team.season.name }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+
+        <p>
+            <a href="{% url 'coach_portal:training_session_create' team.id %}"
+               class="btn btn-primary">
+                Schedule Training Session
+            </a>
+        </p>
+
+        <div class="section-heading">
+            <h2>Team Training Schedule</h2>
+        </div>
+
+        <div class="team-grid">
+            {% for session in sessions %}
+                <div class="team-card">
+                    <div class="team-card-content">
+                        <h3>{{ session.title }}</h3>
+                        <p>Date: {{ session.session_date }}</p>
+                        <p>Time: {{ session.start_time }} - {{ session.end_time }}</p>
+                        <p>Venue: {{ session.venue|default:"Not specified" }}</p>
+                        <p>Status: {{ session.get_status_display }}</p>
+
+                        <a href="{% url 'coach_portal:training_session_detail' team.id session.id %}"
+                           class="btn btn-primary">
+                            View Session
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <p>No training sessions have been scheduled for this team.</p>
+            {% endfor %}
+        </div>
+
+        <p>
+            <a href="{% url 'coach_portal:team_detail' team.id %}">
+                Back to Team
+            </a>
+        </p>
+
+    </div>
+</section>
+
+{% endblock %}

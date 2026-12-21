@@ -1,0 +1,279 @@
+
+{% extends "base.html" %}
+
+{% block title %}Attendance Reports{% endblock %}
+
+{% block content %}
+<section class="attendance-report-section">
+
+    <div class="container">
+
+        <!-- Page heading -->
+        <div class="attendance-report-header">
+            <div>
+                <span class="report-eyebrow">ACADEMY MANAGEMENT</span>
+                <h1>Attendance Reports</h1>
+                <p>Monitor training attendance and track participation across academy teams.</p>
+            </div>
+
+            <a class="report-export-btn"
+               href="{% url 'reports:attendance_csv' %}?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&team={{ selected_team_id }}">
+                <span>↓</span> Export CSV
+            </a>
+        </div>
+
+        {% if date_error %}
+            <div class="report-error">
+                {{ date_error }}
+            </div>
+        {% endif %}
+
+        <!-- Filters -->
+        <div class="report-filter-card">
+            <div class="report-section-heading">
+                <h2>Filter Attendance</h2>
+                <p>Choose a reporting period and team.</p>
+            </div>
+
+            <form method="get" class="report-filter-form">
+
+                <div class="report-filter-group">
+                    <label for="start_date">Start date</label>
+                    <input
+                        type="date"
+                        id="start_date"
+                        name="start_date"
+                        value="{{ start_date|date:'Y-m-d' }}"
+                    >
+                </div>
+
+                <div class="report-filter-group">
+                    <label for="end_date">End date</label>
+                    <input
+                        type="date"
+                        id="end_date"
+                        name="end_date"
+                        value="{{ end_date|date:'Y-m-d' }}"
+                    >
+                </div>
+
+                <div class="report-filter-group">
+                    <label for="team">Team</label>
+                    <select id="team" name="team">
+                        <option value="">All permitted teams</option>
+
+                        {% for team in teams %}
+                            <option value="{{ team.id }}"
+                                {% if selected_team_id == team.id|stringformat:"s" %}
+                                    selected
+                                {% endif %}>
+                                {{ team.name }} - {{ team.season.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="report-filter-actions">
+                    <button type="submit" class="report-apply-btn">
+                        Apply Filters
+                    </button>
+
+                    <a href="{% url 'reports:attendance_dashboard' %}"
+                       class="report-reset-btn">
+                        Reset
+                    </a>
+                </div>
+
+            </form>
+        </div>
+
+        <!-- Overall statistics -->
+        <div class="report-section-heading report-overview-heading">
+            <div>
+                <h2>Overall Attendance</h2>
+                <p>Attendance summary for the selected reporting period.</p>
+            </div>
+        </div>
+
+        <div class="attendance-stats-grid">
+
+            <div class="attendance-stat-card stat-present">
+                <div class="stat-icon">✓</div>
+                <div>
+                    <span>Present</span>
+                    <h3>{{ overall.present }}</h3>
+                </div>
+            </div>
+
+            <div class="attendance-stat-card stat-late">
+                <div class="stat-icon">◷</div>
+                <div>
+                    <span>Late</span>
+                    <h3>{{ overall.late }}</h3>
+                </div>
+            </div>
+
+            <div class="attendance-stat-card stat-absent">
+                <div class="stat-icon">✕</div>
+                <div>
+                    <span>Absent</span>
+                    <h3>{{ overall.absent }}</h3>
+                </div>
+            </div>
+
+            <div class="attendance-stat-card stat-excused">
+                <div class="stat-icon">!</div>
+                <div>
+                    <span>Excused</span>
+                    <h3>{{ overall.excused }}</h3>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Attendance rate -->
+        <div class="attendance-rate-card">
+            <div>
+                <span class="rate-label">Overall Attendance Rate</span>
+                <h2>{{ overall.attendance_rate }}%</h2>
+                <p>Present and late attendance combined.</p>
+            </div>
+
+            <div class="rate-progress">
+                <div class="rate-progress-track">
+                    <progress class="rate-progress-fill"
+                              value="{{ overall.attendance_rate }}"
+                              max="100"
+                              aria-label="Overall attendance rate">
+                        {{ overall.attendance_rate }}%
+                    </progress>
+                </div>
+
+                <span>{{ overall.sessions }} completed sessions represented</span>
+            </div>
+        </div>
+
+        <!-- Team summary -->
+        <div class="report-table-card">
+
+            <div class="report-section-heading">
+                <div>
+                    <h2>Team Attendance Summary</h2>
+                    <p>Compare attendance performance across permitted teams.</p>
+                </div>
+            </div>
+
+            <div class="report-table-wrapper">
+                <table class="attendance-report-table">
+                    <thead>
+                        <tr>
+                            <th>Team</th>
+                            <th>Season</th>
+                            <th>Sessions with records</th>
+                            <th>Players with records</th>
+                            <th>Present</th>
+                            <th>Late</th>
+                            <th>Absent</th>
+                            <th>Excused</th>
+                            <th>Attendance rate</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in team_rows %}
+                            <tr>
+                                <td class="report-team-name">
+                                    {{ row.team.name }}
+                                </td>
+                                <td>{{ row.team.season.name }}</td>
+                                <td>{{ row.sessions }}</td>
+                                <td>{{ row.players }}</td>
+                                <td><span class="attendance-value present-value">{{ row.present }}</span></td>
+                                <td><span class="attendance-value late-value">{{ row.late }}</span></td>
+                                <td><span class="attendance-value absent-value">{{ row.absent }}</span></td>
+                                <td>{{ row.excused }}</td>
+                                <td>
+                                    <strong class="report-rate">
+                                        {{ row.attendance_rate }}%
+                                    </strong>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="9" class="report-empty">
+                                    No attendance records found for the selected filters.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <!-- Player attendance -->
+        {% if selected_team %}
+            <div class="report-table-card player-attendance-card">
+
+                <div class="report-section-heading">
+                    <div>
+                        <h2>{{ selected_team.name }} &mdash; Player Attendance</h2>
+                        <p>Individual player attendance breakdown.</p>
+                    </div>
+                </div>
+
+                <div class="report-table-wrapper">
+                    <table class="attendance-report-table">
+                        <thead>
+                            <tr>
+                                <th>Player</th>
+                                <th>Sessions</th>
+                                <th>Present</th>
+                                <th>Late</th>
+                                <th>Absent</th>
+                                <th>Excused</th>
+                                <th>Attendance rate</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for player in player_rows %}
+                                <tr>
+                                    <td class="report-team-name">
+                                        {{ player.team_assignment__registration__player__first_name }}
+                                        {{ player.team_assignment__registration__player__last_name }}
+                                    </td>
+                                    <td>{{ player.sessions }}</td>
+                                    <td><span class="attendance-value present-value">{{ player.present }}</span></td>
+                                    <td><span class="attendance-value late-value">{{ player.late }}</span></td>
+                                    <td><span class="attendance-value absent-value">{{ player.absent }}</span></td>
+                                    <td>{{ player.excused }}</td>
+                                    <td>
+                                        <strong class="report-rate">
+                                            {{ player.attendance_rate }}%
+                                        </strong>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="7" class="report-empty">
+                                        No player attendance records found.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        {% endif %}
+
+        <p class="report-footnote">
+            Attendance rates count present and late records as attended.
+            Excused records are excluded from the attendance-rate calculation.
+            Only recorded attendance entries are included in these summaries.
+        </p>
+
+    </div>
+</section>
+{% endblock %}

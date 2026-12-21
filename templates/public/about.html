@@ -25,26 +25,40 @@
             {{ profile.about_text|default:profile.introduction|linebreaks }}
         </div>
 
+        {% if profile.history %}
+            <section class="academy-information-section">
+                <h2>Our History</h2>
+                {{ profile.history|linebreaks }}
+            </section>
+        {% endif %}
+
+        {% if profile.facilities %}
+            <section class="academy-information-section">
+                <h2>Our Facilities</h2>
+                {{ profile.facilities|linebreaks }}
+            </section>
+        {% endif %}
+
         <div class="academy-values-grid">
 
             {% if profile.mission %}
                 <div class="academy-value-card">
                     <h3>Our Mission</h3>
-                    <p>{{ profile.mission|linebreaks }}</p>
+                    {{ profile.mission|linebreaks }}
                 </div>
             {% endif %}
 
             {% if profile.vision %}
                 <div class="academy-value-card">
                     <h3>Our Vision</h3>
-                    <p>{{ profile.vision|linebreaks }}</p>
+                    {{ profile.vision|linebreaks }}
                 </div>
             {% endif %}
 
             {% if profile.philosophy %}
                 <div class="academy-value-card">
                     <h3>Our Philosophy</h3>
-                    <p>{{ profile.philosophy|linebreaks }}</p>
+                    {{ profile.philosophy|linebreaks }}
                 </div>
             {% endif %}
 
