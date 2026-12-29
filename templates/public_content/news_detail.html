@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{{ article.meta_title|default:article.title }} | {{ site_settings.academy_name }}{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>{{ article.title }}</h1>
+        {% if article.category %}
+            <p>{{ article.category.name }}</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="container section-padding">
+    <article class="content-detail">
+        {% if article.image %}
+            <img src="{{ article.image.url }}" alt="{{ article.title }}">
+        {% endif %}
+
+        <p>{{ article.published_at|date:"F j, Y" }}</p>
+
+        {% if article.excerpt %}
+            <p><strong>{{ article.excerpt }}</strong></p>
+        {% endif %}
+
+        <div>
+            {{ article.content|safe }}
+        </div>
+
+        <p>
+            <a href="{% url 'public_content:news_list' %}">Back to news</a>
+        </p>
+    </article>
+</section>
+{% endblock %}

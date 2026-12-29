@@ -1,0 +1,984 @@
+
+
+==================================================
+FILE: apps\public_content\models.py
+==================================================
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.utils import timezone
+from django.utils.text import slugify
+
+from apps.core.models import Team
+from apps.players.models import Player
+
+
+class NewsCategory(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=120, unique=True, blank=True)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "News categories"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class NewsArticle(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+
+    category = models.ForeignKey(
+        NewsCategory,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="articles",
+    )
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=220, unique=True, blank=True)
+    excerpt = models.CharField(max_length=300, blank=True)
+    content = models.TextField()
+    featured_image = models.ImageField(
+        upload_to="news/",
+        blank=True,
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="news_articles",
+    )
+    seo_title = models.CharField(max_length=200, blank=True)
+    meta_description = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-published_at", "-created_at"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title)
+
+        if self.status == self.Status.PUBLISHED and not self.published_at:
+            self.published_at = timezone.now()
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.title
+
+
+class Match(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        COMPLETED = "completed", "Completed"
+        POSTPONED = "postponed", "Postponed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    class VenueType(models.TextChoices):
+        HOME = "home", "Home"
+        AWAY = "away", "Away"
+
+    team = models.ForeignKey(
+        Team,
+        on_delete=models.PROTECT,
+        related_name="matches",
+    )
+    opponent = models.CharField(max_length=150)
+    competition = models.CharField(max_length=150, blank=True)
+    match_date = models.DateTimeField()
+    venue = models.CharField(max_length=200, blank=True)
+    venue_type = models.CharField(
+        max_length=10,
+        choices=VenueType.choices,
+        default=VenueType.HOME,
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.SCHEDULED,
+    )
+    goals_for = models.PositiveSmallIntegerField(null=True, blank=True)
+    goals_against = models.PositiveSmallIntegerField(null=True, blank=True)
+    goal_scorers = models.TextField(
+        blank=True,
+        help_text="Record scorer names and goal minutes.",
+    )
+    match_report = models.TextField(blank=True)
+    featured_image = models.ImageField(
+        upload_to="matches/",
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-match_date"]
+        indexes = [
+            models.Index(fields=["status", "match_date"]),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.status == self.Status.COMPLETED:
+            if self.goals_for is None or self.goals_against is None:
+                raise ValidationError(
+                    "Enter both scores for a completed match."
+                )
+
+    def __str__(self):
+        return f"{self.team.name} vs {self.opponent}"
+
+
+class AcademyEvent(models.Model):
+    class EventType(models.TextChoices):
+        TRIAL = "trial", "Player Trials"
+        CAMP = "camp", "Training Camp"
+        TOURNAMENT = "tournament", "Tournament"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Completed"
+
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=220, unique=True, blank=True)
+    event_type = models.CharField(
+        max_length=20,
+        choices=EventType.choices,
+        default=EventType.OTHER,
+    )
+    summary = models.CharField(max_length=300, blank=True)
+    description = models.TextField()
+    featured_image = models.ImageField(
+        upload_to="events/",
+        blank=True,
+    )
+    start_date = models.DateTimeField()
+    end_date = models.DateTimeField()
+    venue = models.CharField(max_length=200)
+    capacity = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Leave blank for unlimited capacity.",
+    )
+    fee_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    fee_currency = models.CharField(max_length=3, default="KES")
+    registration_opens = models.DateTimeField(null=True, blank=True)
+    registration_closes = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["start_date"]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        if self.end_date and self.start_date:
+            if self.end_date < self.start_date:
+                errors["end_date"] = "End date cannot be before start date."
+
+        if self.registration_opens and self.registration_closes:
+            if self.registration_closes < self.registration_opens:
+                errors["registration_closes"] = (
+                    "Registration cannot close before it opens."
+                )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title)
+        super().save(*args, **kwargs)
+
+    @property
+    def registration_is_open(self):
+        now = timezone.now()
+
+        if self.status != self.Status.PUBLISHED:
+            return False
+
+        if self.registration_opens and now < self.registration_opens:
+            return False
+
+        if self.registration_closes and now > self.registration_closes:
+            return False
+
+        return True
+
+    @property
+    def registered_count(self):
+        return self.registrations.filter(
+            status__in=[
+                EventRegistration.Status.PENDING,
+                EventRegistration.Status.CONFIRMED,
+            ]
+        ).count()
+
+    @property
+    def available_spaces(self):
+        if self.capacity is None:
+            return None
+        return max(0, self.capacity - self.registered_count)
+
+    def __str__(self):
+        return self.title
+
+
+class EventRegistration(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CONFIRMED = "confirmed", "Confirmed"
+        WAITLISTED = "waitlisted", "Waitlisted"
+        CANCELLED = "cancelled", "Cancelled"
+
+    event = models.ForeignKey(
+        AcademyEvent,
+        on_delete=models.CASCADE,
+        related_name="registrations",
+    )
+    player = models.ForeignKey(
+        Player,
+        on_delete=models.PROTECT,
+        related_name="event_registrations",
+    )
+    registered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="event_registrations",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    notes = models.TextField(blank=True)
+    registered_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-registered_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "player"],
+                name="unique_player_event_registration",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.player} - {self.event}"
+class ContactEnquiry(models.Model):
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        IN_PROGRESS = "in_progress", "In Progress"
+        RESOLVED = "resolved", "Resolved"
+
+    full_name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=30, blank=True)
+    subject = models.CharField(max_length=200)
+    message = models.TextField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.NEW,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Contact enquiry"
+        verbose_name_plural = "Contact enquiries"
+
+    def __str__(self):
+        return f"{self.full_name} - {self.subject}"
+class GalleryAlbum(models.Model):
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=220, unique=True, blank=True)
+    description = models.TextField(blank=True)
+
+    cover_image = models.ImageField(
+        upload_to="gallery/albums/",
+        blank=True,
+    )
+
+    is_published = models.BooleanField(default=False)
+    display_order = models.PositiveIntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["display_order", "-created_at"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.title
+
+
+class GalleryPhoto(models.Model):
+    album = models.ForeignKey(
+        GalleryAlbum,
+        on_delete=models.CASCADE,
+        related_name="photos",
+    )
+
+    image = models.ImageField(upload_to="gallery/photos/")
+    caption = models.CharField(max_length=200, blank=True)
+
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["display_order", "-uploaded_at"]
+
+    def __str__(self):
+        return f"{self.album.title} - {self.caption or 'Photo'}"
+
+
+==================================================
+FILE: apps\public_content\admin.py
+==================================================
+
+from django.contrib import admin
+
+from .models import (
+    AcademyEvent,GalleryAlbum,GalleryPhoto,
+    EventRegistration,
+    Match,
+    NewsArticle,
+    NewsCategory,
+    ContactEnquiry,
+)
+
+
+@admin.register(NewsCategory)
+class NewsCategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "is_active")
+    list_editable = ("is_active",)
+    search_fields = ("name",)
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(NewsArticle)
+class NewsArticleAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "category",
+        "status",
+        "published_at",
+        "author",
+    )
+    list_filter = ("status", "category", "published_at")
+    search_fields = ("title", "excerpt", "content")
+    prepopulated_fields = {"slug": ("title",)}
+    readonly_fields = ("created_at", "updated_at")
+    date_hierarchy = "published_at"
+
+    fieldsets = (
+        ("Article", {
+            "fields": (
+                "title",
+                "slug",
+                "category",
+                "excerpt",
+                "content",
+                "featured_image",
+            )
+        }),
+        ("Publication", {
+            "fields": (
+                "status",
+                "published_at",
+                "author",
+            )
+        }),
+        ("SEO", {
+            "fields": (
+                "seo_title",
+                "meta_description",
+            )
+        }),
+        ("System information", {
+            "fields": ("created_at", "updated_at")
+        }),
+    )
+
+
+@admin.register(Match)
+class MatchAdmin(admin.ModelAdmin):
+    list_display = (
+        "team",
+        "opponent",
+        "match_date",
+        "venue_type",
+        "status",
+        "goals_for",
+        "goals_against",
+    )
+    list_filter = ("status", "venue_type", "team__season")
+    search_fields = ("team__name", "opponent", "competition", "venue")
+    date_hierarchy = "match_date"
+    autocomplete_fields = ("team",)
+
+
+@admin.register(AcademyEvent)
+class AcademyEventAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "event_type",
+        "start_date",
+        "status",
+        "capacity",
+    )
+    list_filter = ("event_type", "status", "start_date")
+    search_fields = ("title", "venue", "description")
+    prepopulated_fields = {"slug": ("title",)}
+    date_hierarchy = "start_date"
+
+
+@admin.register(EventRegistration)
+class EventRegistrationAdmin(admin.ModelAdmin):
+    list_display = (
+        "event",
+        "player",
+        "status",
+        "registered_at",
+    )
+    list_filter = ("status", "event")
+    search_fields = (
+        "event__title",
+        "player__first_name",
+        "player__last_name",
+    )
+    readonly_fields = ("registered_at", "updated_at")
+@admin.register(ContactEnquiry)
+class ContactEnquiryAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "full_name",
+        "email",
+        "subject",
+        "status",
+        "created_at",
+    )
+
+    list_filter = (
+        "status",
+        "created_at",
+    )
+
+    search_fields = (
+        "full_name",
+        "email",
+        "subject",
+        "message",
+    )
+
+    list_editable = ("status",)
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+    ordering = ("-created_at",)
+
+class GalleryPhotoInline(admin.TabularInline):
+    model = GalleryPhoto
+    extra = 1
+
+
+@admin.register(GalleryAlbum)
+class GalleryAlbumAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "is_published",
+        "display_order",
+        "created_at",
+    )
+
+    list_filter = ("is_published",)
+    search_fields = ("title", "description")
+    prepopulated_fields = {"slug": ("title",)}
+    list_editable = ("is_published", "display_order")
+
+    inlines = [GalleryPhotoInline]
+
+
+==================================================
+FILE: apps\public_content\views.py
+==================================================
+from django.http import Http404
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.shortcuts import redirect
+
+from apps.core.models import SiteSettings
+from apps.players.models import GuardianRelationship
+
+from .models import AcademyEvent, Match, NewsArticle, EventRegistration, GalleryAlbum, GalleryPhoto
+from .forms import EventRegistrationForm, ContactEnquiryForm
+from .services import register_player_for_event
+
+def _site_settings():
+    return SiteSettings.objects.first()
+
+
+def news_list(request):
+    settings = _site_settings()
+
+    if not settings or not settings.enable_news:
+        raise Http404("News is not available.")
+
+    articles = (
+        NewsArticle.objects
+        .filter(status="published")
+        .select_related("category", "author")
+        .order_by("-published_at", "-created_at")
+    )
+
+    return render(request, "public_content/news_list.html", {
+        "articles": articles,
+    })
+
+
+def news_detail(request, slug):
+    settings = _site_settings()
+
+    if not settings or not settings.enable_news:
+        raise Http404("News is not available.")
+
+    article = get_object_or_404(
+        NewsArticle.objects.select_related("category", "author"),
+        slug=slug,
+        status="published",
+    )
+
+    return render(request, "public_content/news_detail.html", {
+        "article": article,
+    })
+
+
+def match_list(request):
+    matches = (
+        Match.objects
+        .select_related("team", "team__age_group", "team__season")
+        .exclude(status="cancelled")
+        .order_by("match_date")
+    )
+
+    today = timezone.localdate()
+
+    return render(request, "public_content/match_list.html", {
+        "upcoming_matches": matches.filter(match_date__date__gte=today),
+        "recent_results": matches.filter(
+            status="completed",
+            match_date__date__lt=today,
+        ).order_by("-match_date")[:20],
+    })
+
+
+def match_detail(request, pk):
+    match = get_object_or_404(
+        Match.objects.select_related(
+            "team", "team__age_group", "team__season"
+        ),
+        pk=pk,
+    )
+
+    return render(request, "public_content/match_detail.html", {
+        "match": match,
+    })
+
+
+def event_list(request):
+    settings = _site_settings()
+
+    if not settings or not settings.enable_events:
+        raise Http404("Events are not available.")
+
+    events = (
+        AcademyEvent.objects
+        .filter(status="published")
+        .order_by("start_date")
+    )
+
+    return render(request, "public_content/event_list.html", {
+        "events": events,
+    })
+
+
+def event_detail(request, slug):
+    settings = _site_settings()
+
+    if not settings or not settings.enable_events:
+        raise Http404("Events are not available.")
+
+    event = get_object_or_404(
+        AcademyEvent,
+        slug=slug,
+        status="published",
+    )
+
+    return render(request, "public_content/event_detail.html", {
+        "event": event,
+    })
+@login_required
+def event_register(request, slug):
+    if request.user.role != "guardian":
+        messages.error(
+            request,
+            "Only guardians can register children for events.",
+        )
+        return redirect("core:home")
+
+    guardian = getattr(
+        request.user,
+        "guardian_profile",
+        None,
+    )
+
+    if guardian is None:
+        messages.error(
+            request,
+            "Your guardian profile could not be found.",
+        )
+        return redirect("accounts:dashboard")
+
+    settings = _site_settings()
+
+    if not settings or not settings.enable_events:
+        raise Http404("Events are not available.")
+
+    event = get_object_or_404(
+        AcademyEvent,
+        slug=slug,
+        status=AcademyEvent.Status.PUBLISHED,
+    )
+
+    if request.method == "POST":
+        form = EventRegistrationForm(
+            request.POST,
+            guardian=guardian,
+        )
+
+        if form.is_valid():
+            try:
+                registration = register_player_for_event(
+                    event=event,
+                    player=form.cleaned_data["player"].player,
+                    guardian=guardian,
+                    user=request.user,
+                    notes=form.cleaned_data["notes"],
+                )
+
+                if registration.status == EventRegistration.Status.WAITLISTED:
+                    messages.warning(
+                        request,
+                        "The event is full. Your child has been added to the waitlist.",
+                    )
+                else:
+                    messages.success(
+                        request,
+                        "Your child's registration has been submitted and is pending confirmation.",
+                    )
+
+                return redirect("accounts:dashboard")
+
+            except ValidationError as exc:
+                form.add_error(None, exc.messages[0])
+
+    else:
+        form = EventRegistrationForm(guardian=guardian)
+
+    return render(
+        request,
+        "public_content/event_register.html",
+        {
+            "event": event,
+            "form": form,
+        },
+    )
+def contact(request):
+
+    site_settings = SiteSettings.objects.first()
+
+    if request.method == "POST":
+        form = ContactEnquiryForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(
+                request,
+                "Thank you for contacting us. "
+                "Your enquiry has been submitted successfully."
+            )
+
+            return redirect("public_content:contact")
+
+    else:
+        form = ContactEnquiryForm()
+
+    return render(
+        request,
+        "public_content/contact.html",
+        {
+            "form": form,
+            "site_settings": site_settings,
+        },
+    )
+def gallery_list(request):
+    settings = _site_settings()
+
+    if not settings or not settings.enable_gallery:
+        raise Http404("Gallery is not available.")
+
+    albums = (
+        GalleryAlbum.objects
+        .filter(is_published=True)
+        .prefetch_related("photos")
+    )
+
+    return render(
+        request,
+        "public_content/gallery_list.html",
+        {"albums": albums},
+    )
+
+
+def gallery_detail(request, slug):
+    settings = _site_settings()
+
+    if not settings or not settings.enable_gallery:
+        raise Http404("Gallery is not available.")
+
+    album = get_object_or_404(
+        GalleryAlbum.objects.prefetch_related("photos"),
+        slug=slug,
+        is_published=True,
+    )
+
+    photos = album.photos.filter(is_active=True)
+
+    return render(
+        request,
+        "public_content/gallery_detail.html",
+        {
+            "album": album,
+            "photos": photos,
+        },
+    )
+
+
+==================================================
+FILE: apps\public_content\urls.py
+==================================================
+from django.urls import path
+
+from . import views
+
+app_name = "public_content"
+
+urlpatterns = [
+    path("news/", views.news_list, name="news_list"),
+    path("news/<slug:slug>/", views.news_detail, name="news_detail"),
+
+    path("fixtures/", views.match_list, name="match_list"),
+    path("fixtures/<int:pk>/", views.match_detail, name="match_detail"),
+
+    path("events/", views.event_list, name="event_list"),
+    path("events/<slug:slug>/", views.event_detail, name="event_detail"),
+    path("events/<slug:slug>/register/", views.event_register, name="event_register"),
+    path("contact/", views.contact, name="contact"),
+    path("gallery/", views.gallery_list, name="gallery_list"),
+    path("gallery/<slug:slug>/", views.gallery_detail, name="gallery_detail"),
+]
+
+
+==================================================
+FILE: templates\base.html
+==================================================
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    {% if site_settings.favicon %}
+        <link rel="icon" href="{{ site_settings.favicon.url }}">
+    {% endif %}
+
+    <title>
+        {% block title %}
+            {{ site_settings.academy_name|default:"Football Academy" }}
+        {% endblock %}
+    </title>
+
+    <style>
+        :root {
+            --primary-color: {{ site_settings.primary_color|default:"#022648" }};
+            --secondary-color: {{ site_settings.secondary_color|default:"#61c612" }};
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    {% include "components/navbar.html" %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "components/footer.html" %}
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>
+
+
+
+
+
+==================================================
+FILE: templates\components\navbar.html
+==================================================
+
+<header class="site-header">
+    <div class="container navbar">
+
+        <a href="{% url 'core:home' %}" class="brand">
+            {% if site_settings.logo %}
+                <img
+                    src="{{ site_settings.logo.url }}"
+                    alt="{{ site_settings.academy_name }}"
+                    style="height: 55px; max-height: 55px; max-width: 180px; width: auto; object-fit: contain;"
+                >
+            {% else %}
+                {{ site_settings.academy_name|default:"Football Academy" }}
+            {% endif %}
+        </a>
+
+        <button
+            class="menu-toggle"
+            id="menu-toggle"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+            aria-controls="main-navigation"
+        >
+            ☰
+        </button>
+
+        <nav class="main-navigation" id="main-navigation">
+            <a href="{% url 'core:home' %}">Home</a>
+            <a href="{% url 'core:about' %}">About</a>
+            <a href="{% url 'core:programmes' %}">Programmes</a>
+            <a href="{% url 'public_content:contact' %}">Contact</a>
+
+            {% if site_settings.enable_news %}
+                <a href="{% url 'public_content:news_list' %}">News</a>
+            {% endif %}
+
+            <a href="{% url 'public_content:match_list' %}">Fixtures</a>
+
+            {% if site_settings.enable_events %}
+                <a href="{% url 'public_content:event_list' %}">Events</a>
+            {% endif %}
+            {% if site_settings.enable_gallery %}
+                <a href="{% url 'public_content:gallery_list' %}">Gallery</a>
+            {% endif %}
+
+            {% if not user.is_authenticated %}
+                <a href="{% url 'accounts:signup' %}">Guardian Signup</a>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+                {% if user.role == "academy_admin" or user.is_staff or user.is_superuser %}
+                    <a href="{% url 'reports:attendance_dashboard' %}">Reports</a>
+                {% elif user.role == "coach" %}
+                    <a href="{% url 'reports:attendance_dashboard' %}">My Reports</a>
+                {% endif %}
+            {% endif %}
+        </nav>
+
+    </div>
+</header>
+
+<script>
+    const menuToggle = document.getElementById("menu-toggle");
+    const mainNavigation = document.getElementById("main-navigation");
+
+    if (menuToggle && mainNavigation) {
+        menuToggle.addEventListener("click", function () {
+            const isExpanded =
+                menuToggle.getAttribute("aria-expanded") === "true";
+
+            menuToggle.setAttribute(
+                "aria-expanded",
+                String(!isExpanded)
+            );
+
+            mainNavigation.classList.toggle("active");
+        });
+    }
+</script>

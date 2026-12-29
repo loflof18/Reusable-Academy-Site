@@ -197,4 +197,36 @@
 
     </div>
 </section>
+
+<section class="section-padding">
+    <h2>Event Registrations</h2>
+
+    {% for registration in event_registrations %}
+        <div class="content-list-item">
+            <h3>{{ registration.event.title }}</h3>
+
+            <p>
+                <strong>Child:</strong>
+                {{ registration.player }}
+            </p>
+
+            <p>
+                <strong>Registration date:</strong>
+                {{ registration.registered_at|date:"j F Y" }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                {{ registration.get_status_display }}
+            </p>
+
+            <a href="{% url 'public_content:event_detail' registration.event.slug %}">
+                View event
+            </a>
+        </div>
+    {% empty %}
+        <p>You have not registered any children for events yet.</p>
+    {% endfor %}
+</section>
+
 {% endblock %}

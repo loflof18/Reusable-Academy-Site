@@ -1,0 +1,1454 @@
+﻿FOOTBALL ACADEMY PLATFORM - PROJECT INSPECTION
+
+========== APPLICATIONS ==========
+accounts
+coaches
+coach_portal
+core
+finance
+players
+reports
+__pycache__
+
+========== ALL APPLICATION MODELS ==========
+
+
+========== C:\Projects\FootballAcademyPlatform\apps\accounts\models.py ==========
+
+from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.db import models
+
+
+
+class UserManager(BaseUserManager):
+    """
+    Custom manager for email-based authentication.
+    """
+
+    def create_user(self, email, password=None, **extra_fields):
+        if not email or not email.strip():
+            raise ValueError("Users must have an email address.")
+
+        email = self.normalize_email(email.strip())
+
+        user = self.model(
+            email=email,
+            **extra_fields,
+        )
+
+        user.set_password(password)
+        user.save(using=self._db)
+
+        return user
+
+    def create_superuser(self, email, password=None, **extra_fields):
+        extra_fields.setdefault("is_staff", True)
+        extra_fields.setdefault("is_superuser", True)
+        extra_fields.setdefault("role", "academy_admin")
+
+        if extra_fields.get("is_staff") is not True:
+            raise ValueError("Superuser must have is_staff=True.")
+
+        if extra_fields.get("is_superuser") is not True:
+            raise ValueError("Superuser must have is_superuser=True.")
+
+        return self.create_user(
+            email,
+            password,
+            **extra_fields,
+        )
+
+
+
+class User(AbstractUser):
+
+    class Role(models.TextChoices):
+        ACADEMY_ADMIN = "academy_admin", "Academy Admin"
+        COACH = "coach", "Coach"
+        GUARDIAN = "guardian", "Guardian"
+        PLAYER = "player", "Player"
+
+    username = None
+
+    email = models.EmailField(
+        unique=True,
+    )
+
+    phone_number = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    role = models.CharField(
+        max_length=20,
+        choices=Role.choices,
+        default=Role.GUARDIAN,
+    )
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["first_name", "last_name"]
+
+    objects = UserManager()
+
+    def __str__(self):
+        return self.email
+
+
+========== C:\Projects\FootballAcademyPlatform\apps\coaches\models.py ==========
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Q
+
+from apps.core.models import Team
+
+
+class CoachProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="coach_profile",
+    )
+
+    biography = models.TextField(blank=True)
+
+    photo = models.ImageField(
+        upload_to="coaches/photos/",
+        blank=True,
+        null=True,
+    )
+
+    qualifications = models.TextField(
+        blank=True,
+        help_text="Coaching certificates, licenses and academic qualifications.",
+    )
+
+    experience_years = models.PositiveIntegerField(default=0)
+
+    specialization = models.CharField(
+        max_length=150,
+        blank=True,
+        help_text="Example: Goalkeeping, Youth Development, Fitness.",
+    )
+
+    date_joined = models.DateField()
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["user__first_name", "user__last_name"]
+
+    def clean(self):
+        super().clean()
+
+        if self.user and self.user.role != "coach":
+            raise ValidationError({
+                "user": "The selected user must have the Coach role."
+            })
+
+    def __str__(self):
+        return f"{self.user.get_full_name()} - Coach"
+
+
+class CoachTeamAssignment(models.Model):
+
+    class Role(models.TextChoices):
+        HEAD_COACH = "head_coach", "Head Coach"
+        ASSISTANT_COACH = "assistant_coach", "Assistant Coach"
+        GOALKEEPING_COACH = "goalkeeping_coach", "Goalkeeping Coach"
+        FITNESS_COACH = "fitness_coach", "Fitness Coach"
+
+    coach = models.ForeignKey(
+        CoachProfile,
+        on_delete=models.PROTECT,
+        related_name="team_assignments",
+    )
+
+    team = models.ForeignKey(
+        Team,
+        on_delete=models.PROTECT,
+        related_name="coach_assignments",
+    )
+
+    role = models.CharField(
+        max_length=30,
+        choices=Role.choices,
+        default=Role.ASSISTANT_COACH,
+    )
+
+    start_date = models.DateField()
+    end_date = models.DateField(blank=True, null=True)
+
+    is_active = models.BooleanField(default=True)
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["team__name", "role"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["coach", "team"],
+                condition=Q(is_active=True),
+                name="unique_active_coach_team_assignment",
+            ),
+            models.UniqueConstraint(
+                fields=["team"],
+                condition=Q(
+                    is_active=True,
+                    role="head_coach",
+                ),
+                name="unique_active_head_coach_per_team",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.coach and not self.coach.is_active:
+            raise ValidationError({
+                "coach": "An inactive coach cannot be assigned to a team."
+            })
+
+        if self.team and not self.team.is_active:
+            raise ValidationError({
+                "team": "A coach cannot be assigned to an inactive team."
+            })
+
+        if self.start_date and self.end_date:
+            if self.end_date < self.start_date:
+                raise ValidationError({
+                    "end_date": "End date cannot be earlier than start date."
+                })
+
+        if self.is_active and self.end_date:
+            raise ValidationError({
+                "end_date": "An active assignment cannot have an end date."
+            })
+
+    def __str__(self):
+        return f"{self.coach} - {self.team} ({self.get_role_display()})"
+
+
+========== C:\Projects\FootballAcademyPlatform\apps\coach_portal\models.py ==========
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.conf import settings
+
+from apps.coaches.models import CoachProfile
+from apps.core.models import Team
+
+
+class TrainingSession(models.Model):
+
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    team = models.ForeignKey(
+        Team,
+        on_delete=models.PROTECT,
+        related_name="training_sessions",
+    )
+
+    coach = models.ForeignKey(
+        CoachProfile,
+        on_delete=models.PROTECT,
+        related_name="training_sessions",
+    )
+
+    title = models.CharField(max_length=150)
+    session_date = models.DateField()
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    venue = models.CharField(max_length=150, blank=True)
+    objectives = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.SCHEDULED,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-session_date", "-start_time"]
+
+    def clean(self):
+        super().clean()
+
+        if self.start_time and self.end_time:
+            if self.end_time <= self.start_time:
+                raise ValidationError({
+                    "end_time": "End time must be later than start time."
+                })
+
+    def __str__(self):
+        return f"{self.title} - {self.team} ({self.session_date})"
+
+class TrainingAttendance(models.Model):
+
+    class Status(models.TextChoices):
+        PRESENT = "present", "Present"
+        ABSENT = "absent", "Absent"
+        LATE = "late", "Late"
+        EXCUSED = "excused", "Excused"
+
+    session = models.ForeignKey(
+        TrainingSession,
+        on_delete=models.PROTECT,
+        related_name="attendance_records",
+    )
+
+    team_assignment = models.ForeignKey(
+        "players.TeamAssignment",
+        on_delete=models.PROTECT,
+        related_name="training_attendance",
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.PRESENT,
+    )
+
+    notes = models.TextField(blank=True)
+
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_training_attendance",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["team_assignment__registration__player__first_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "team_assignment"],
+                name="unique_player_attendance_per_session",
+            )
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.session_id and self.team_assignment_id:
+            assignment = self.team_assignment
+            registration = assignment.registration
+
+            if assignment.team_id != self.session.team_id:
+                raise ValidationError(
+                    "The player must belong to the session's team."
+                )
+
+            if registration.season_id != self.session.team.season_id:
+                raise ValidationError(
+                    "The player's registration must belong to "
+                    "the team's season."
+                )
+
+            if registration.status != "approved":
+                raise ValidationError(
+                    "Only players with approved registrations "
+                    "can have attendance recorded."
+                )
+
+    def __str__(self):
+        return (
+            f"{self.team_assignment.registration.player} - "
+            f"{self.session.title} - {self.get_status_display()}"
+        )
+
+
+========== C:\Projects\FootballAcademyPlatform\apps\core\models.py ==========
+
+from django.db import models
+
+
+class SiteSettings(models.Model):
+    """
+    Stores academy-specific website identity and configuration.
+    One record is maintained for each academy deployment.
+    """
+
+    academy_name = models.CharField(
+        max_length=150,
+        default="Football Academy",
+    )
+
+    tagline = models.CharField(
+        max_length=255,
+        blank=True,
+    )
+
+    logo = models.ImageField(
+        upload_to="branding/",
+        blank=True,
+        null=True,
+    )
+
+    favicon = models.ImageField(
+        upload_to="branding/",
+        blank=True,
+        null=True,
+    )
+
+    primary_color = models.CharField(
+        max_length=7,
+        default="#022648",
+    )
+
+    secondary_color = models.CharField(
+        max_length=7,
+        default="#61c612",
+    )
+
+    contact_email = models.EmailField(
+        blank=True,
+    )
+
+    contact_phone = models.CharField(
+        max_length=30,
+        blank=True,
+    )
+
+    physical_address = models.TextField(
+        blank=True,
+    )
+
+    website = models.URLField(
+        blank=True,
+    )
+
+    facebook_url = models.URLField(
+        blank=True,
+    )
+
+    instagram_url = models.URLField(
+        blank=True,
+    )
+
+    youtube_url = models.URLField(
+        blank=True,
+    )
+
+    enable_news = models.BooleanField(default=True)
+    enable_gallery = models.BooleanField(default=True)
+    enable_events = models.BooleanField(default=True)
+    enable_player_portal = models.BooleanField(default=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Academy Settings"
+        verbose_name_plural = "Academy Settings"
+
+    def __str__(self):
+        return self.academy_name
+
+    def save(self, *args, **kwargs):
+        if not self.pk and SiteSettings.objects.exists():
+            raise ValueError(
+                "Only one SiteSettings record is allowed per deployment."
+            )
+
+        return super().save(*args, **kwargs)
+
+
+class AcademyStatistic(models.Model):
+    label = models.CharField(
+        max_length=100,
+        help_text="Example: Players Trained",
+    )
+
+    value = models.CharField(
+        max_length=30,
+        help_text="Example: 250+",
+    )
+
+    display_order = models.PositiveIntegerField(default=0)
+
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "id"]
+        verbose_name = "Academy Statistic"
+        verbose_name_plural = "Academy Statistics"
+
+    def __str__(self):
+        return f"{self.label}: {self.value}"
+
+
+class AcademyProfile(models.Model):
+    heading = models.CharField(
+        max_length=200,
+        default="About Our Academy",
+    )
+
+    introduction = models.TextField(
+        help_text="Short introduction displayed on the homepage."
+    )
+
+    about_text = models.TextField(
+        blank=True,
+        help_text="Full academy description for the About page."
+    )
+    history = models.TextField(
+    blank=True,
+    help_text="The history and background of the academy.",
+    )
+
+    facilities = models.TextField(
+        blank=True,
+        help_text="Describe the academy's facilities and training environment.",
+    )
+
+    mission = models.TextField(blank=True)
+
+    vision = models.TextField(blank=True)
+
+    philosophy = models.TextField(blank=True)
+
+    featured_image = models.ImageField(
+        upload_to="academy/",
+        blank=True,
+        null=True,
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Academy Profile"
+        verbose_name_plural = "Academy Profile"
+
+    def __str__(self):
+        return self.heading
+
+    def save(self, *args, **kwargs):
+        if not self.pk and AcademyProfile.objects.exists():
+            raise ValueError(
+                "Only one AcademyProfile record is allowed."
+            )
+
+        return super().save(*args, **kwargs)
+
+
+class AgeGroup(models.Model):
+    name = models.CharField(
+        max_length=50,
+        unique=True,
+        help_text="Example: U7, U9, U11, U13",
+    )
+
+    min_age = models.PositiveSmallIntegerField()
+    max_age = models.PositiveSmallIntegerField()
+
+    description = models.TextField(blank=True)
+
+    display_order = models.PositiveIntegerField(default=0)
+
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "min_age"]
+        verbose_name = "Age Group"
+        verbose_name_plural = "Age Groups"
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.max_age < self.min_age:
+            raise ValidationError(
+                "Maximum age cannot be lower than minimum age."
+            )
+
+
+class Programme(models.Model):
+    name = models.CharField(max_length=150)
+
+    age_group = models.ForeignKey(
+        AgeGroup,
+        on_delete=models.PROTECT,
+        related_name="programmes",
+        blank=True,
+        null=True,
+        help_text="Leave empty for programmes open to all age groups.",
+    )
+
+    short_description = models.CharField(max_length=300)
+
+    fee_amount = models.DecimalField(
+    max_digits=10,
+    decimal_places=2,
+    null=True,
+    blank=True,
+    help_text="Leave blank if the programme fee is not yet set.",
+    )
+
+    fee_currency = models.CharField(
+        max_length=3,
+        default="KES",
+        help_text="Three-letter currency code, e.g. KES, USD, GBP.",
+    )
+
+    training_schedule = models.TextField(
+        blank=True,
+        help_text="Training days, times and session arrangements.",
+    )
+
+    description = models.TextField(blank=True)
+
+
+    objectives = models.TextField(
+        blank=True,
+        help_text="What players should achieve through this programme.",
+    )
+
+    skills_developed = models.TextField(
+        blank=True,
+        help_text="Football and personal skills developed.",
+    )
+
+    training_approach = models.TextField(
+        blank=True,
+        help_text="Explain how training sessions are conducted.",
+    )
+
+    eligibility = models.TextField(
+        blank=True,
+        help_text="Age, experience or other entry requirements.",
+    )
+
+    
+    image = models.ImageField(
+        upload_to="programmes/",
+        blank=True,
+        null=True,
+    )
+
+    is_featured = models.BooleanField(default=False)
+
+    is_active = models.BooleanField(default=True)
+
+    display_order = models.PositiveIntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["display_order", "name"]
+        verbose_name = "Programme"
+        verbose_name_plural = "Programmes"
+
+    def __str__(self):
+        if self.age_group:
+            return f"{self.name} ({self.age_group.name})"
+
+        return self.name
+
+class Season(models.Model):
+    name = models.CharField(
+        max_length=100,
+        unique=True,
+        help_text="Example: 2026 Season or 2026/2027 Season",
+    )
+
+    start_date = models.DateField()
+    end_date = models.DateField()
+
+    is_current = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-start_date"]
+        verbose_name = "Season"
+        verbose_name_plural = "Seasons"
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.end_date < self.start_date:
+            raise ValidationError(
+                "Season end date cannot be before its start date."
+            )
+
+
+class Team(models.Model):
+    name = models.CharField(
+        max_length=100,
+        help_text="Example: U11 Lions or U13 Blue",
+    )
+
+    age_group = models.ForeignKey(
+        AgeGroup,
+        on_delete=models.PROTECT,
+        related_name="teams",
+    )
+
+    season = models.ForeignKey(
+        Season,
+        on_delete=models.PROTECT,
+        related_name="teams",
+    )
+
+    description = models.TextField(blank=True)
+
+    logo = models.ImageField(
+        upload_to="teams/logos/",
+        blank=True,
+        null=True,
+    )
+
+    cover_image = models.ImageField(
+        upload_to="teams/covers/",
+        blank=True,
+        null=True,
+    )
+
+    is_active = models.BooleanField(default=True)
+
+    display_order = models.PositiveIntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["display_order", "age_group__min_age", "name"]
+        verbose_name = "Team"
+        verbose_name_plural = "Teams"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name", "age_group", "season"],
+                name="unique_team_per_age_group_season",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name} - {self.season.name}"
+
+
+========== C:\Projects\FootballAcademyPlatform\apps\finance\models.py ==========
+
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.utils import timezone
+
+
+class Invoice(models.Model):
+
+    class Status(models.TextChoices):
+        UNPAID = "unpaid", "Unpaid"
+        PARTIALLY_PAID = "partially_paid", "Partially Paid"
+        PAID = "paid", "Paid"
+        CANCELLED = "cancelled", "Cancelled"
+
+    invoice_number = models.CharField(
+        max_length=30,
+        unique=True,
+        editable=False,
+    )
+
+    registration = models.ForeignKey(
+        "players.PlayerRegistration",
+        on_delete=models.PROTECT,
+        related_name="invoices",
+    )
+
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)],
+    )
+
+    description = models.CharField(max_length=255)
+
+    issue_date = models.DateField(default=timezone.localdate)
+    due_date = models.DateField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.UNPAID,
+    )
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_invoices",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-issue_date", "-id"]
+
+    def save(self, *args, **kwargs):
+        if not self.invoice_number:
+            self.invoice_number = (
+                f"INV-{uuid.uuid4().hex[:12].upper()}"
+            )
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.invoice_number
+
+    @property
+    def amount_paid(self):
+        return self.payments.filter(
+            status=Payment.Status.CONFIRMED
+        ).aggregate(
+            total=models.Sum("amount")
+        )["total"] or 0
+
+    @property
+    def balance(self):
+        return self.amount - self.amount_paid
+
+
+class Payment(models.Model):
+
+    class Method(models.TextChoices):
+        CASH = "cash", "Cash"
+        BANK = "bank", "Bank Transfer"
+        MPESA = "mpesa", "M-Pesa"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CONFIRMED = "confirmed", "Confirmed"
+        FAILED = "failed", "Failed"
+        REVERSED = "reversed", "Reversed"
+
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.PROTECT,
+        related_name="payments",
+    )
+
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)],
+    )
+
+    method = models.CharField(
+        max_length=20,
+        choices=Method.choices,
+    )
+
+    reference = models.CharField(
+        max_length=100,
+        blank=True,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="recorded_payments",
+    )
+
+    payment_date = models.DateTimeField(default=timezone.now)
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        super().clean()
+
+        if self.amount is None or self.amount <= 0:
+            raise ValidationError(
+                {"amount": "Payment amount must be greater than zero."}
+            )
+
+        if self.invoice_id and self.status == self.Status.CONFIRMED:
+            other_payments = Payment.objects.filter(
+                invoice_id=self.invoice_id,
+                status=self.Status.CONFIRMED,
+            ).exclude(pk=self.pk)
+
+            already_paid = sum(
+                (payment.amount for payment in other_payments),
+                start=self.amount * 0,
+            )
+
+            if already_paid + self.amount > self.invoice.amount:
+                raise ValidationError(
+                    {"amount": "Payment exceeds the outstanding invoice balance."}
+                )
+
+    def __str__(self):
+        return f"{self.invoice.invoice_number} - {self.amount}"
+
+
+class Receipt(models.Model):
+
+    receipt_number = models.CharField(
+        max_length=30,
+        unique=True,
+        editable=False,
+    )
+
+    payment = models.OneToOneField(
+        Payment,
+        on_delete=models.PROTECT,
+        related_name="receipt",
+    )
+
+    issued_at = models.DateTimeField(default=timezone.now)
+
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="issued_receipts",
+    )
+
+    def save(self, *args, **kwargs):
+        if not self.receipt_number:
+            self.receipt_number = (
+                f"RCT-{uuid.uuid4().hex[:12].upper()}"
+            )
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+
+        if self.payment_id:
+            if self.payment.status != Payment.Status.CONFIRMED:
+                raise ValidationError(
+                    "A receipt can only be issued for a confirmed payment."
+                )
+
+    def __str__(self):
+        return self.receipt_number
+
+
+========== C:\Projects\FootballAcademyPlatform\apps\players\models.py ==========
+from django.conf import settings
+from django.db import models
+from django.core.exceptions import ValidationError
+
+
+class Player(models.Model):
+    GENDER_CHOICES = [
+        ("male", "Male"),
+        ("female", "Female"),
+    ]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="player_profile",
+    )
+
+    first_name = models.CharField(max_length=100)
+    middle_name = models.CharField(max_length=100, blank=True)
+    last_name = models.CharField(max_length=100)
+
+    date_of_birth = models.DateField()
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
+
+    photo = models.ImageField(
+        upload_to="players/photos/",
+        blank=True,
+        null=True,
+    )
+
+    nationality = models.CharField(max_length=100, default="Kenyan")
+    biography = models.TextField(blank=True)
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["first_name", "last_name"]
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+
+class Guardian(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="guardian_profile",
+    )
+
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+
+    phone_number = models.CharField(max_length=20)
+    alternative_phone = models.CharField(max_length=20, blank=True)
+
+    email = models.EmailField(blank=True)
+    address = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["first_name", "last_name"]
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+class GuardianRelationship(models.Model):
+    RELATIONSHIP_CHOICES = [
+        ("father", "Father"),
+        ("mother", "Mother"),
+        ("legal_guardian", "Legal Guardian"),
+        ("grandparent", "Grandparent"),
+        ("sibling", "Sibling"),
+        ("other", "Other"),
+    ]
+
+    player = models.ForeignKey(
+        Player,
+        on_delete=models.CASCADE,
+        related_name="guardian_relationships",
+    )
+
+    guardian = models.ForeignKey(
+        Guardian,
+        on_delete=models.CASCADE,
+        related_name="player_relationships",
+    )
+
+    relationship = models.CharField(
+        max_length=20,
+        choices=RELATIONSHIP_CHOICES,
+    )
+
+    is_primary = models.BooleanField(default=False)
+    is_emergency_contact = models.BooleanField(default=False)
+    can_pick_up = models.BooleanField(default=False)
+    receives_notifications = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-is_primary", "guardian__first_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["player", "guardian"],
+                name="unique_player_guardian",
+            )
+        ]
+    def clean(self):
+     if self.is_primary and self.player_id:
+        existing_primary = GuardianRelationship.objects.filter(
+            player_id=self.player_id,
+            is_primary=True,
+        ).exclude(pk=self.pk)
+
+        if existing_primary.exists():
+            raise ValidationError(
+                "A player can only have one primary guardian."
+            )
+
+    def __str__(self):
+        return (
+            f"{self.guardian} - {self.player} "
+            f"({self.get_relationship_display()})"
+        )   
+class PlayerRegistration(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        UNDER_REVIEW = "under_review", "Under Review"
+        APPROVED = "approved", "Approved"
+        WAITLISTED="waitlisted", "Waitlisted"
+        REJECTED = "rejected", "Rejected"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+    class RegistrationMethod(models.TextChoices):
+        ONLINE = "online", "Online"
+        ADMIN = "admin", "Admin Created"
+
+    player = models.ForeignKey(
+        Player,
+        on_delete=models.PROTECT,
+        related_name="registrations",
+    )
+
+    season = models.ForeignKey(
+        "core.Season",
+        on_delete=models.PROTECT,
+        related_name="player_registrations",
+    )
+
+    age_group = models.ForeignKey(
+        "core.AgeGroup",
+        on_delete=models.PROTECT,
+        related_name="player_registrations",
+    )
+
+    registration_date = models.DateField(auto_now_add=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+
+    registration_method = models.CharField(
+        max_length=10,
+        choices=RegistrationMethod.choices,
+    )
+
+    registered_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_player_registrations",
+    )
+
+    reviewed_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_player_registrations",
+    )
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    guardian_consent = models.BooleanField(default=False)
+    photo_consent = models.BooleanField(default=False)
+    public_profile_consent = models.BooleanField(
+         default=False,
+         help_text=(
+            "Guardian permission to display the player's name, "
+            "team and age group on the public academy website."
+        ),
+    )
+        # Medical information
+    medical_conditions = models.TextField(blank=True)
+    allergies = models.TextField(blank=True)
+    medications = models.TextField(blank=True)
+
+    # Emergency contact information
+    emergency_contact_name = models.CharField(
+        max_length=150,
+        blank=True,
+    )
+
+    emergency_contact_phone = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    emergency_contact_relationship = models.CharField(
+        max_length=50,
+        blank=True,
+    )
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-registration_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["player", "season"],
+                name="unique_player_season_registration",
+            )
+        ]
+    
+    def clean(self):
+        if self.player_id and self.age_group_id:
+            from datetime import date
+
+            reference_date = (
+                self.season.start_date
+                if self.season_id
+                else date.today()
+            )
+
+            date_of_birth = self.player.date_of_birth
+
+            age = (
+                reference_date.year
+                - date_of_birth.year
+                - (
+                    (reference_date.month, reference_date.day)
+                    < (date_of_birth.month, date_of_birth.day)
+                )
+            )
+
+            if not (
+                self.age_group.min_age
+                <= age
+                <= self.age_group.max_age
+            ):
+                raise ValidationError(
+                    f"This player is {age} years old on "
+                    f"the season start date and does not "
+                    f"qualify for {self.age_group.name}."
+                )
+
+        if (
+            self.registration_method == self.RegistrationMethod.ONLINE
+            and not self.guardian_consent
+        ):
+            raise ValidationError(
+                "Guardian consent is required for online registration."
+            )
+
+        if self.status in [
+            self.Status.APPROVED,
+            self.Status.WAITLISTED,
+            self.Status.REJECTED,
+        ]:
+            if not self.reviewed_by_id:
+                raise ValidationError(
+                    "A reviewed registration must identify the reviewer."
+                )
+
+            if not self.reviewed_at:
+                raise ValidationError(
+                    "A reviewed registration must have a review date."
+                )
+
+    def __str__(self):
+        return f"{self.player} - {self.season}"
+
+class TeamAssignment(models.Model):
+
+    registration = models.ForeignKey(
+        PlayerRegistration,
+        on_delete=models.PROTECT,
+        related_name="team_assignments",
+    )
+
+    team = models.ForeignKey(
+        "core.Team",
+        on_delete=models.PROTECT,
+        related_name="player_assignments",
+    )
+
+    assigned_date = models.DateField(auto_now_add=True)
+    end_date = models.DateField(null=True, blank=True)
+
+    is_active = models.BooleanField(default=True)
+
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-assigned_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registration"],
+                condition=models.Q(is_active=True),
+                name="unique_active_team_assignment",
+            )
+        ]
+
+    def clean(self):
+     super().clean()
+
+     if self.registration_id and self.team_id:
+
+        # Rule 1: Registration must be approved
+        if self.registration.status != PlayerRegistration.Status.APPROVED:
+            raise ValidationError(
+                "Only players with approved registrations "
+                "can be assigned to a team."
+            )
+
+        # Rule 2: Team and registration must belong to the same season
+        if self.team.season_id != self.registration.season_id:
+            raise ValidationError(
+                "The team must belong to the same season "
+                "as the player's registration."
+            )
+
+        # Rule 3: Prevent multiple active assignments
+        existing_assignment = TeamAssignment.objects.filter(
+            registration_id=self.registration_id,
+            is_active=True,
+        ).exclude(pk=self.pk)
+
+        if self.is_active and existing_assignment.exists():
+            raise ValidationError(
+                "This player already has an active team assignment."
+            )
+
+    # Rule 4: Validate assignment dates
+     if self.end_date and self.end_date < self.assigned_date:
+        raise ValidationError(
+            "The assignment end date cannot be before "
+            "the assignment date."
+        )
+    def __str__(self):
+        return f"{self.registration.player} - {self.team}"
+
+
+========== C:\Projects\FootballAcademyPlatform\apps\reports\models.py ==========
+from django.db import models
+
+# Create your models here.
+
+========== CORE URLS ==========
+from django.urls import path
+from . import views
+
+
+app_name = "core"
+
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("about/", views.about, name="about"),
+    path("programmes/", views.programmes, name="programmes"),
+    path("programmes/<int:pk>/", views.programme_detail, name="programme_detail"),
+    path("teams/", views.teams, name="teams"),
+    path("teams/<int:pk>/", views.team_detail, name="team_detail"),
+    path("staff/", views.coaching_staff, name="coaching_staff"),
+]
+
+========== PROJECT URLS ==========
+"""
+URL configuration for config project.
+
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/6.1/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
+from django.contrib import admin
+from django.urls import include, path
+from django.conf import settings
+from django.conf.urls.static import static
+    
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', include('apps.core.urls')),
+    path('accounts/', include('apps.accounts.urls')),
+    path('players/', include('apps.players.urls', namespace='players')),
+    path("coach/", include("apps.coach_portal.urls")),
+    path("finance/", include("apps.finance.urls")),
+    path("reports/", include("apps.reports.urls")),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+========== INSTALLED APPS ==========
+
+> config\settings.py:33:INSTALLED_APPS = [
+  config\settings.py:34:    'django.contrib.admin',
+  config\settings.py:35:    'django.contrib.auth',
+  config\settings.py:36:    'django.contrib.contenttypes',
+  config\settings.py:37:    'django.contrib.sessions',
+  config\settings.py:38:    'django.contrib.messages',
+  config\settings.py:39:    'django.contrib.staticfiles',
+  config\settings.py:40:
+  config\settings.py:41:    # Local applications
+  config\settings.py:42:    "apps.accounts",
+  config\settings.py:43:    "apps.core",
+  config\settings.py:44:    "apps.players",
+  config\settings.py:45:    "apps.coaches",
+  config\settings.py:46:    "apps.coach_portal",
+  config\settings.py:47:    "apps.finance",
+  config\settings.py:48:    "apps.reports",
+  config\settings.py:49:]
+  config\settings.py:50:
+  config\settings.py:51:MIDDLEWARE = [
+  config\settings.py:52:    
+'django.middleware.security.SecurityMiddleware',
+  config\settings.py:53:    
+'django.contrib.sessions.middleware.SessionMiddleware',
+  config\settings.py:54:    
+'django.middleware.common.CommonMiddleware',
+  config\settings.py:55:    
+'django.middleware.csrf.CsrfViewMiddleware',
+  config\settings.py:56:    
+'django.contrib.auth.middleware.AuthenticationMiddleware',
+  config\settings.py:57:    
+'django.contrib.messages.middleware.MessageMiddleware',
+  config\settings.py:58:    
+'django.middleware.clickjacking.XFrameOptionsMiddleware',
+  config\settings.py:59:]
+  config\settings.py:60:
+  config\settings.py:61:ROOT_URLCONF = 'config.urls'
+  config\settings.py:62:
+  config\settings.py:63:TEMPLATES = [
+  config\settings.py:64:    {
+  config\settings.py:65:        'BACKEND': 
+'django.template.backends.django.DjangoTemplates',
+  config\settings.py:66:        'DIRS': [BASE_DIR / "templates"],
+  config\settings.py:67:        'APP_DIRS': True,
+  config\settings.py:68:        'OPTIONS': {
+  config\settings.py:69:            'context_processors': [
+  config\settings.py:70:                
+'django.template.context_processors.request',
+  config\settings.py:71:                
+'django.contrib.auth.context_processors.auth',
+  config\settings.py:72:                
+'django.contrib.messages.context_processors.messages',
+  config\settings.py:73:
+
+
+
+========== PUBLIC TEMPLATES ==========
+about.html
+coaching_staff.html
+home.html
+players.html
+player_detail.html
+programmes.html
+programme_detail.html
+teams.html
+team_detail.html

@@ -1,0 +1,106 @@
+ 
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <h1>Contact Us</h1>
+        <p>We would love to hear from you.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+
+        <div class="contact-layout">
+
+            <div class="contact-information">
+                <h2>Get in Touch</h2>
+
+                <p>
+                    Have a question about our programmes,
+                    registration or academy activities?
+                    Send us an enquiry.
+                </p>
+
+                {% if site_settings %}
+
+                    {% if site_settings.contact_email %}
+                        <p>
+                            <strong>Email:</strong>
+                            <a href="mailto:{{ site_settings.contact_email }}">
+                                {{ site_settings.contact_email }}
+                            </a>
+                        </p>
+                    {% endif %}
+
+                    {% if site_settings.contact_phone %}
+                        <p>
+                            <strong>Phone:</strong>
+                            <a href="tel:{{ site_settings.contact_phone }}">
+                                {{ site_settings.contact_phone }}
+                            </a>
+                        </p>
+                    {% endif %}
+
+                    {% if site_settings.physical_address %}
+                        <p>
+                            <strong>Address:</strong>
+                            {{ site_settings.physical_address }}
+                        </p>
+                    {% endif %}
+
+                    {% if site_settings.website %}
+                        <p>
+                            <strong>Website:</strong>
+                            {{ site_settings.website }}
+                        </p>
+                    {% endif %}
+
+                {% endif %}
+            </div>
+
+            <div class="contact-form-container">
+
+                <h2>Send an Enquiry</h2>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    {{ form.non_field_errors }}
+
+                    {% for field in form %}
+                        <div class="form-group">
+
+                            {% if field.name != "website" %}
+                                <label for="{{ field.id_for_label }}">
+                                    {{ field.label }}
+                                </label>
+                            {% endif %}
+
+                            {{ field }}
+
+                            {% for error in field.errors %}
+                                <p class="error-message">
+                                    {{ error }}
+                                </p>
+                            {% endfor %}
+
+                        </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-primary">
+                        Submit Enquiry
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

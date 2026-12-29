@@ -142,4 +142,129 @@
     </p>
 </section>
 
+{% if latest_news %}
+<section class="container section-padding">
+    <div class="section-heading">
+        <h2>Latest News</h2>
+        <a href="{% url 'public_content:news_list' %}">View all news</a>
+    </div>
+
+    <div class="content-list">
+        {% for article in latest_news %}
+            <article class="content-list-item">
+                {% if article.category %}
+                    <small>{{ article.category.name }}</small>
+                {% endif %}
+                {% if article.image %}
+                    <img src="{{ article.image.url }}" alt="{{ article.title }}">
+                {% endif %}
+
+                <div class="content-list-content">
+                    <h3>
+                        <a href="{% url 'public_content:news_detail' article.slug %}">
+                            {{ article.title }}
+                        </a>
+                    </h3>
+                    <p>{{ article.excerpt }}</p>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="container section-padding">
+    <div class="section-heading">
+        <h2>Upcoming Fixtures</h2>
+        <a href="{% url 'public_content:match_list' %}">All fixtures and results</a>
+    </div>
+
+    {% for match in upcoming_matches %}
+        <article class="content-list-item">
+            <p>{{ match.match_date|date:"D, j F Y · H:i" }}</p>
+            <h3>{{ match.team.name }} vs {{ match.opponent }}</h3>
+            <a href="{% url 'public_content:match_detail' match.pk %}">
+                Match details
+            </a>
+        </article>
+    {% empty %}
+        <p>No upcoming fixtures.</p>
+    {% endfor %}
+</section>
+
+{% if upcoming_events %}
+<section class="container section-padding">
+    <div class="section-heading">
+        <h2>Upcoming Events</h2>
+        <a href="{% url 'public_content:event_list' %}">View all events</a>
+    </div>
+
+    {% for event in upcoming_events %}
+        <article class="content-list-item">
+            <h3>
+                <a href="{% url 'public_content:event_detail' event.slug %}">
+                    {{ event.title }}
+                </a>
+            </h3>
+            <p>{{ event.start_date|date:"D, j F Y · H:i" }}</p>
+            <p>{{ event.venue }}</p>
+        </article>
+    {% endfor %}
+</section>
+{% endif %}
+
+
+{% if partners_sponsors %}
+<section class="partners-section">
+    <div class="container">
+
+        <div class="section-heading partners-heading">
+            <div>
+                <span class="section-label">OUR NETWORK</span>
+                <h2>Our Partners & Sponsors</h2>
+                <p>
+                    We appreciate the organisations supporting
+                    our academy and player development.
+                </p>
+            </div>
+        </div>
+
+        <div class="partners-grid">
+            {% for partner in partners_sponsors %}
+                <article class="partner-card">
+
+                    {% if partner.website_url %}
+                        <a
+                            href="{{ partner.website_url }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="{{ partner.name }} website"
+                        >
+                    {% endif %}
+
+                    <img
+                        src="{{ partner.logo.url }}"
+                        alt="{{ partner.name }} logo"
+                        loading="lazy"
+                    >
+
+                    <h3>{{ partner.name }}</h3>
+
+                    {% if partner.description %}
+                        <p>{{ partner.description }}</p>
+                    {% endif %}
+
+                    {% if partner.website_url %}
+                        </a>
+                    {% endif %}
+
+                </article>
+            {% endfor %}
+        </div>
+
+    </div>
+</section>
+{% endif %}
+
+
 {% endblock %}

@@ -1,0 +1,48 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <h1>Academy Gallery</h1>
+        <p>Explore moments, achievements and activities at our academy.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="gallery-grid">
+
+            {% for album in albums %}
+                <article class="gallery-card">
+
+                    <a href="{% url 'public_content:gallery_detail' slug=album.slug %}">
+
+                        {% if album.cover_image %}
+                            <img src="{{ album.cover_image.url }}" alt="{{ album.title }}">
+                        {% else %}
+                            <div class="gallery-placeholder">
+                                {{ album.title }}
+                            </div>
+                        {% endif %}
+
+                        <h3>{{ album.title }}</h3>
+
+                    </a>
+
+                    <p>{{ album.description|truncatewords:20 }}</p>
+
+                    <span>{{ album.photos.count }} photographs</span>
+
+                </article>
+
+            {% empty %}
+                <p>No gallery albums are available at the moment.</p>
+            {% endfor %}
+
+        </div>
+    </div>
+</section>
+
+{% endblock %}

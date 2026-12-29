@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.coach_portal",
     "apps.finance",
     "apps.reports",
+    "apps.public_content",
 ]
 
 MIDDLEWARE = [

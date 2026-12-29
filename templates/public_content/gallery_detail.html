@@ -1,0 +1,49 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-banner">
+    <div class="container">
+        <h1>{{ album.title }}</h1>
+        <p>{{ album.description }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+
+        <p>
+            <a href="{% url 'public_content:gallery_list' %}">
+                &larr; Back to Gallery
+            </a>
+        </p>
+
+        <div class="gallery-grid">
+
+            {% for photo in photos %}
+
+                <article class="gallery-card">
+
+                    <img
+                        src="{{ photo.image.url }}"
+                        alt="{{ photo.caption|default:album.title }}"
+                        loading="lazy"
+                    >
+
+                    {% if photo.caption %}
+                        <p>{{ photo.caption }}</p>
+                    {% endif %}
+
+                </article>
+
+            {% empty %}
+                <p>No photographs have been added to this album yet.</p>
+            {% endfor %}
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

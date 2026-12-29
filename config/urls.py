@@ -28,6 +28,7 @@ urlpatterns = [
     path("coach/", include("apps.coach_portal.urls")),
     path("finance/", include("apps.finance.urls")),
     path("reports/", include("apps.reports.urls")),
+    path("", include("apps.public_content.urls")),
 ]
 
 if settings.DEBUG:

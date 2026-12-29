@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} | {{ site_settings.academy_name }}{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>{{ event.title }}</h1>
+        <p>{{ event.get_event_type_display }}</p>
+    </div>
+</section>
+
+<section class="container section-padding">
+    <div class="content-detail">
+        {% if event.image %}
+            <img src="{{ event.image.url }}" alt="{{ event.title }}">
+        {% endif %}
+
+        <p>{{ event.summary }}</p>
+
+        {{ event.description|linebreaks }}
+
+        <p><strong>Starts:</strong> {{ event.start_date|date:"D, j F Y · H:i" }}</p>
+        <p><strong>Ends:</strong> {{ event.end_date|date:"D, j F Y · H:i" }}</p>
+        <p><strong>Venue:</strong> {{ event.venue }}</p>
+
+        {% if event.fee_amount %}
+            <p>
+                <strong>Fee:</strong>
+                {{ event.fee_currency }} {{ event.fee_amount }}
+            </p>
+        {% else %}
+            <p><strong>Fee:</strong> Free</p>
+        {% endif %}
+
+        {% if event.capacity %}
+            <p><strong>Available spaces:</strong> {{ event.available_spaces }}</p>
+        {% endif %}
+
+       {% if event.registration_is_open %}
+            <p>Registration is currently open.</p>
+
+            {% if user.is_authenticated and user.role == "guardian" %}
+                <a
+                    href="{% url 'public_content:event_register' event.slug %}"
+                    class="btn btn-primary"
+                >
+                    Register a Child
+                </a>
+            {% elif not user.is_authenticated %}
+                <p>
+                    <a href="{% url 'accounts:login' %}?next={% url 'public_content:event_register' event.slug %}">
+                        Log in as a guardian to register
+                    </a>
+                </p>
+            {% endif %}
+        {% else %}
+            <p>Registration is currently closed.</p>
+        {% endif %}
+
+        <a href="{% url 'public_content:event_list' %}">Back to events</a>
+    </div>
+</section>
+{% endblock %}

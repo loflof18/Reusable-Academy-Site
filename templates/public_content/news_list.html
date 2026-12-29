@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}News | {{ site_settings.academy_name }}{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>Academy News</h1>
+        <p>Latest updates and announcements from the academy.</p>
+    </div>
+</section>
+
+<section class="container section-padding">
+    <div class="programmes-grid">
+        {% for article in articles %}
+            <article class="programme-card">
+                {% if article.image %}
+                    <img src="{{ article.image.url }}" alt="{{ article.title }}">
+                {% endif %}
+
+                <div class="programme-card-content">
+                    {% if article.category %}
+                        <small>{{ article.category.name }}</small>
+                    {% endif %}
+
+                    <h2>
+                        <a href="{% url 'public_content:news_detail' article.slug %}">
+                            {{ article.title }}
+                        </a>
+                    </h2>
+
+                    <p>{{ article.excerpt }}</p>
+
+                    <a href="{% url 'public_content:news_detail' article.slug %}">
+                        Read more
+                    </a>
+                </div>
+            </article>
+        {% empty %}
+            <p>No news articles have been published yet.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Events | {{ site_settings.academy_name }}{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>Academy Events</h1>
+        <p>Discover upcoming camps, trials and tournaments.</p>
+    </div>
+</section>
+
+<section class="container section-padding">
+    <div class="programmes-grid">
+        {% for event in events %}
+            <article class="programme-card">
+                {% if event.image %}
+                    <img src="{{ event.image.url }}" alt="{{ event.title }}">
+                {% endif %}
+
+                <div class="programme-card-content">
+                    <h2>
+                        <a href="{% url 'public_content:event_detail' event.slug %}">
+                            {{ event.title }}
+                        </a>
+                    </h2>
+
+                    <p>{{ event.summary }}</p>
+                    <p>{{ event.start_date|date:"D, j F Y · H:i" }}</p>
+                    <p>{{ event.venue }}</p>
+
+                    <a href="{% url 'public_content:event_detail' event.slug %}">
+                        View event
+                    </a>
+                </div>
+            </article>
+        {% empty %}
+            <p>No events have been published yet.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

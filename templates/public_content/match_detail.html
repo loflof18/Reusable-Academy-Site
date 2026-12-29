@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ match.team.name }} vs {{ match.opponent }} | {{ site_settings.academy_name }}{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>{{ match.team.name }} vs {{ match.opponent }}</h1>
+        <p>{{ match.match_date|date:"D, j F Y · H:i" }}</p>
+    </div>
+</section>
+
+<section class="container section-padding">
+    <div class="content-detail">
+        <h2>
+            {% if match.status == "completed" %}
+                {{ match.goals_for }} - {{ match.goals_against }}
+            {% else %}
+                {{ match.get_status_display }}
+            {% endif %}
+        </h2>
+
+        <p><strong>Competition:</strong> {{ match.competition|default:"Not specified" }}</p>
+        <p><strong>Team:</strong> {{ match.team.name }}</p>
+        <p><strong>Opponent:</strong> {{ match.opponent }}</p>
+        <p><strong>Venue:</strong> {{ match.venue|default:"To be confirmed" }}</p>
+        <p><strong>Match type:</strong> {{ match.get_venue_type_display }}</p>
+
+        {% if match.goal_scorers %}
+            <h3>Goal scorers</h3>
+            <p>{{ match.goal_scorers|linebreaks }}</p>
+        {% endif %}
+
+        {% if match.match_report %}
+            <h3>Match report</h3>
+            {{ match.match_report|linebreaks }}
+        {% endif %}
+
+        {% if match.image %}
+            <img src="{{ match.image.url }}" alt="Match: {{ match.team.name }} vs {{ match.opponent }}">
+        {% endif %}
+
+        <a href="{% url 'public_content:match_list' %}">
+            Back to fixtures and results
+        </a>
+    </div>
+</section>
+{% endblock %}

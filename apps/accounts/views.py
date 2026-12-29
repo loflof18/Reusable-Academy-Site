@@ -18,6 +18,7 @@ from apps.finance.models import Invoice, Payment, Payment, Receipt
 from apps.players.forms import GuardianChildRegistrationForm
 from .forms import GuardianSignupForm
 from .models import User
+from apps.public_content.models import EventRegistration
 
 
 ACTIVATION_TOKEN_MAX_AGE = 60 * 60 * 24  # 24 hours
@@ -189,6 +190,16 @@ def guardian_dashboard(request):
         "payment__invoice__registration__player",
     ).distinct()
 
+    event_registrations = (
+    EventRegistration.objects
+    .filter(
+        player__guardian_relationships__guardian=guardian
+    )
+    .select_related("event", "player")
+    .order_by("-registered_at")
+    .distinct()
+)
+
     context = {
         "guardian": guardian,
         "relationships": relationships,
@@ -196,6 +207,7 @@ def guardian_dashboard(request):
         "children_count": relationships.count(),
         "invoices": invoices,
         "receipts": receipts,
+        "event_registrations": event_registrations,
     }
 
     return render(
